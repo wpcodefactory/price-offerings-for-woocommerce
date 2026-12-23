@@ -1,10 +1,8 @@
 === Name Your Price: Make Your Own Offer for WooCommerce ===
 Contributors: wpcodefactory, anbinder, karzin, omardabbas, aegkr
 Tags: woocommerce, price, offers, price offers, negotiations
-Requires at least: 4.4
-Tested up to: 7.1
-Requires PHP: 7.3
-Stable tag: 3.5.2
+Tested up to: 7.2
+Stable tag: 3.5.3
 License: GNU General Public License v3.0
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -173,10 +171,15 @@ Once activated, access the plugin's settings by navigating to the â€œWPFactoryâ€
 
 == Changelog ==
 
+= 3.5.3 - 23/12/2026 =
+* Dev - Security - Token generation algorithm improved. Thanks to Zen for reporting this issue.
+* Tested up to: 7.2.
+* WC tested up to: 11.4.
+
 = 3.5.2 - 23/11/2026 =
-* WC tested up to: 11.3.
 * Dev - WPFactory Admin Menu - Library updated (to v1.1.4).
 * Dev - WPFactory Cross-Selling - Library updated (to v1.1.7).
+* WC tested up to: 11.3.
 
 = 3.5.1 - 29/09/2026 =
 * Dev - Security - Frontend nonce added.

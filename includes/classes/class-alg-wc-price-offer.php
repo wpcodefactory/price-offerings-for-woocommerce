@@ -2,7 +2,7 @@
 /**
  * Price Offers for WooCommerce - Price Offer Class
  *
- * @version 3.5.0
+ * @version 3.5.3
  * @since   2.0.0
  *
  * @author  WPFactory
@@ -562,13 +562,13 @@ class Alg_WC_Price_Offer {
 	/**
 	 * create_token.
 	 *
-	 * @version 2.0.0
+	 * @version 3.5.3
 	 * @since   2.0.0
 	 *
 	 * @todo    (dev) `$this->add_note( esc_html__( 'Token created.', 'price-offerings-for-woocommerce' ) );`?
 	 */
 	function create_token() {
-		$token = md5( time() );
+		$token = wp_generate_password( 32, false );
 		if ( ( $result = update_post_meta( $this->id, 'token', $token ) ) ) {
 			return $token;
 		}
