@@ -2,7 +2,7 @@
 /**
  * Price Offers for WooCommerce - Emails
  *
- * @version 3.4.3
+ * @version 3.6.0
  * @since   2.0.0
  *
  * @author  WPFactory
@@ -27,7 +27,7 @@ class Alg_WC_PO_Emails {
 	/**
 	 * send_email.
 	 *
-	 * @version 3.4.3
+	 * @version 3.6.0
 	 * @since   2.0.0
 	 *
 	 * @todo    (dev) remove "From" and leave only "Reply-To"?
@@ -66,6 +66,7 @@ class Alg_WC_PO_Emails {
 		$content = self::wrap_in_wc_email_template( $content, $heading );
 
 		// Headers
+		$from_name = str_replace( array( "\r", "\n", '"', '<', '>' ), '', $from_name );
 		$headers = 'Content-Type: text/html' . "\r\n";
 		$headers .= 'From: "' . $from_name . '" <' . $from . '>' . "\r\n";
 		if ( $from !== $to ) {

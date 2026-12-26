@@ -2,7 +2,7 @@
 /**
  * Price Offers for WooCommerce - Automation Section Settings
  *
- * @version 3.4.0
+ * @version 3.6.0
  * @since   3.3.2
  *
  * @author  WPFactory
@@ -29,10 +29,11 @@ class Alg_WC_PO_Settings_Automation extends Alg_WC_PO_Settings_Section {
 	/**
 	 * get_settings.
 	 *
-	 * @version 3.4.0
+	 * @version 3.6.0
 	 * @since   3.3.2
 	 */
 	function get_settings() {
+		$reminder = Alg_WC_PO_Core::get_default_reminder_options();
 		return array(
 
 			// Prevent Duplicate Offers
@@ -99,8 +100,7 @@ class Alg_WC_PO_Settings_Automation extends Alg_WC_PO_Settings_Section {
 			// Auto-Accept
 			array(
 				'title'             => __( 'Auto-Accept Options', 'price-offerings-for-woocommerce' ),
-				'desc'              => apply_filters( 'alg_wc_price_offerings_settings',
-					'You will need <a href="https://wpfactory.com/item/price-offerings-for-woocommerce/" target="_blank">Price Offers for WooCommerce Pro</a> to auto-accept offers.' ),
+				'desc'              => $this->get_pro_note(),
 				'id'                => 'alg_wc_po_auto_accept_options',
 				'type'              => 'title',
 			),
@@ -113,14 +113,24 @@ class Alg_WC_PO_Settings_Automation extends Alg_WC_PO_Settings_Section {
 				'id'                => 'alg_wc_po_auto_accept[min_price]',
 				'type'              => 'number',
 				'default'           => 0,
-				'custom_attributes' => apply_filters( 'alg_wc_price_offerings_settings', array( 'readonly' => 'readonly' ) ),
+				'custom_attributes' => apply_filters( 'alg_wc_price_offerings_settings', array( 'disabled' => 'disabled' ) ),
+			),
+			array(
+				'title'             => __( 'Minimum % of the product price', 'price-offerings-for-woocommerce' ),
+				'desc_tip'          => __( 'Offers at or above this percent of the product price are accepted.', 'price-offerings-for-woocommerce' ) . ' ' .
+					__( 'If set, it is used instead of the price above. Products without a price still use the price above.', 'price-offerings-for-woocommerce' ) . ' ' .
+					__( 'Set to zero to disable.', 'price-offerings-for-woocommerce' ),
+				'id'                => 'alg_wc_po_auto_accept[min_percent]',
+				'type'              => 'number',
+				'default'           => 0,
+				'custom_attributes' => $this->get_pro_attributes( array( 'min' => 0, 'step' => 0.01 ) ),
 			),
 			array(
 				'title'             => __( 'Customer notice', 'price-offerings-for-woocommerce' ),
 				'id'                => 'alg_wc_po_auto_accept[notice]',
 				'type'              => 'textarea',
 				'default'           => __( 'Your price offer has been accepted.', 'price-offerings-for-woocommerce' ),
-				'custom_attributes' => apply_filters( 'alg_wc_price_offerings_settings', array( 'readonly' => 'readonly' ) ),
+				'custom_attributes' => apply_filters( 'alg_wc_price_offerings_settings', array( 'disabled' => 'disabled' ) ),
 			),
 			array(
 				'id'                => 'alg_wc_po_auto_accept_options',
@@ -130,8 +140,7 @@ class Alg_WC_PO_Settings_Automation extends Alg_WC_PO_Settings_Section {
 			// Auto-Reject
 			array(
 				'title'             => __( 'Auto-Reject Options', 'price-offerings-for-woocommerce' ),
-				'desc'              => apply_filters( 'alg_wc_price_offerings_settings',
-					'You will need <a href="https://wpfactory.com/item/price-offerings-for-woocommerce/" target="_blank">Price Offers for WooCommerce Pro</a> to auto-reject offers.' ),
+				'desc'              => $this->get_pro_note(),
 				'id'                => 'alg_wc_po_auto_reject_options',
 				'type'              => 'title',
 			),
@@ -144,17 +153,97 @@ class Alg_WC_PO_Settings_Automation extends Alg_WC_PO_Settings_Section {
 				'id'                => 'alg_wc_po_auto_reject[max_price]',
 				'type'              => 'number',
 				'default'           => 0,
-				'custom_attributes' => apply_filters( 'alg_wc_price_offerings_settings', array( 'readonly' => 'readonly' ) ),
+				'custom_attributes' => apply_filters( 'alg_wc_price_offerings_settings', array( 'disabled' => 'disabled' ) ),
+			),
+			array(
+				'title'             => __( 'Maximum % of the product price', 'price-offerings-for-woocommerce' ),
+				'desc_tip'          => __( 'Offers at or below this percent of the product price are rejected.', 'price-offerings-for-woocommerce' ) . ' ' .
+					__( 'If set, it is used instead of the price above. Products without a price still use the price above.', 'price-offerings-for-woocommerce' ) . ' ' .
+					__( 'Set to zero to disable.', 'price-offerings-for-woocommerce' ),
+				'id'                => 'alg_wc_po_auto_reject[max_percent]',
+				'type'              => 'number',
+				'default'           => 0,
+				'custom_attributes' => $this->get_pro_attributes( array( 'min' => 0, 'step' => 0.01 ) ),
 			),
 			array(
 				'title'             => __( 'Customer notice', 'price-offerings-for-woocommerce' ),
 				'id'                => 'alg_wc_po_auto_reject[notice]',
 				'type'              => 'textarea',
 				'default'           => __( 'Your price offer has been rejected.', 'price-offerings-for-woocommerce' ),
-				'custom_attributes' => apply_filters( 'alg_wc_price_offerings_settings', array( 'readonly' => 'readonly' ) ),
+				'custom_attributes' => apply_filters( 'alg_wc_price_offerings_settings', array( 'disabled' => 'disabled' ) ),
 			),
 			array(
 				'id'                => 'alg_wc_po_auto_reject_options',
+				'type'              => 'sectionend',
+			),
+
+			// Expiry
+			array(
+				'title'             => __( 'Offers That Expire', 'price-offerings-for-woocommerce' ),
+				'desc'              => trim(
+					__( 'An accepted price (or your counter price) can be used for a limited time. Offers that you accepted before you enable this do not expire.', 'price-offerings-for-woocommerce' ) . ' ' .
+					$this->get_pro_note()
+				),
+				'id'                => 'alg_wc_po_expire_options',
+				'type'              => 'title',
+			),
+			array(
+				'title'             => __( 'Valid for (days)', 'price-offerings-for-woocommerce' ),
+				'desc_tip'          => __( 'Set to zero to disable.', 'price-offerings-for-woocommerce' ),
+				'desc'              => sprintf(
+					/* Translators: %s: Placeholder name. */
+					__( 'To show the date in your emails, add %s to the "Accept" and "Counter" emails in "Actions".', 'price-offerings-for-woocommerce' ),
+					'<code>%valid_until%</code>'
+				),
+				'id'                => 'alg_wc_po_expire_days',
+				'type'              => 'number',
+				'default'           => 0,
+				'custom_attributes' => $this->get_pro_attributes( array( 'min' => 0, 'step' => 1 ) ),
+			),
+			array(
+				'title'             => __( 'Send a reminder (days before the end)', 'price-offerings-for-woocommerce' ),
+				'desc_tip'          => __( 'Must be less than "Valid for". Set to zero to send no reminder.', 'price-offerings-for-woocommerce' ),
+				'id'                => 'alg_wc_po_reminder[days]',
+				'type'              => 'number',
+				'default'           => 0,
+				'custom_attributes' => $this->get_pro_attributes( array( 'min' => 0, 'step' => 1 ) ),
+			),
+			array(
+				'title'             => __( 'Reminder subject', 'price-offerings-for-woocommerce' ),
+				'id'                => 'alg_wc_po_reminder[subject]',
+				'type'              => 'text',
+				'default'           => $reminder['subject'],
+				'custom_attributes' => apply_filters( 'alg_wc_price_offerings_settings', array( 'disabled' => 'disabled' ) ),
+			),
+			array(
+				'title'             => __( 'Reminder heading', 'price-offerings-for-woocommerce' ),
+				'id'                => 'alg_wc_po_reminder[heading]',
+				'type'              => 'text',
+				'default'           => $reminder['heading'],
+				'custom_attributes' => apply_filters( 'alg_wc_price_offerings_settings', array( 'disabled' => 'disabled' ) ),
+			),
+			array(
+				'title'             => __( 'Reminder content', 'price-offerings-for-woocommerce' ),
+				'desc'              => $this->placeholders_msg( array(
+					'{site_title}',
+					'{site_url}',
+					'%product_title%',
+					'%product_url%',
+					'%accepted_price%',
+					'%currency_code%',
+					'%quantity%',
+					'%customer_name%',
+					'%add_to_cart_url%',
+					'%valid_until%',
+				) ),
+				'id'                => 'alg_wc_po_reminder[content]',
+				'type'              => 'textarea',
+				'default'           => $reminder['content'],
+				'css'               => 'width:100%;height:200px;',
+				'custom_attributes' => apply_filters( 'alg_wc_price_offerings_settings', array( 'disabled' => 'disabled' ) ),
+			),
+			array(
+				'id'                => 'alg_wc_po_expire_options',
 				'type'              => 'sectionend',
 			),
 
@@ -185,6 +274,7 @@ class Alg_WC_PO_Settings_Automation extends Alg_WC_PO_Settings_Section {
 			// Auto-Uncomplete
 			array(
 				'title'   => __( 'Auto-Uncomplete Options', 'price-offerings-for-woocommerce' ),
+				'desc'    => __( 'The offer is open to the customer again, with the same link and price.', 'price-offerings-for-woocommerce' ),
 				'id'      => 'alg_wc_po_auto_uncomplete_options',
 				'type'    => 'title',
 			),
@@ -195,8 +285,10 @@ class Alg_WC_PO_Settings_Automation extends Alg_WC_PO_Settings_Section {
 				'class'   => 'wc-enhanced-select',
 				'default' => array( 'woocommerce_cancelled_order' ),
 				'options' => array(
-					'woocommerce_cancelled_order'        => __( 'Cancelled order', 'price-offerings-for-woocommerce' ),
-					'woocommerce_order_status_cancelled' => __( 'Order status cancelled', 'price-offerings-for-woocommerce' ),
+					'woocommerce_cancelled_order'        => __( 'Order cancelled by the customer', 'price-offerings-for-woocommerce' ),
+					'woocommerce_order_status_cancelled' => __( 'Order status cancelled (by the customer, by you, or by WooCommerce)', 'price-offerings-for-woocommerce' ),
+					'woocommerce_order_status_failed'    => __( 'Order status failed (the payment did not go through)', 'price-offerings-for-woocommerce' ),
+					'woocommerce_order_status_refunded'  => __( 'Order status refunded', 'price-offerings-for-woocommerce' ),
 				),
 			),
 			array(

@@ -2,7 +2,7 @@
 /**
  * Price Offers for WooCommerce - REST Price Offer Class
  *
- * @version 3.5.0
+ * @version 3.6.0
  * @since   2.9.0
  *
  * @author  WPFactory
@@ -64,28 +64,19 @@ class Alg_WC_PO_REST extends WC_Data {
 	/**
 	 * process_action.
 	 *
-	 * @version 2.9.0
+	 * @version 3.6.0
 	 * @since   2.9.0
 	 *
 	 * @todo    (dev) check if new status is not equal to old status (same for the `set_status()` function?)
+	 *
+	 * @return  bool|WP_Error
 	 */
-	function process_action( $action ) {
-
-		// Update status
-		$this->set_status( "alg_wc_po_{$action}" );
-
-		// Process action
-		$options = array_replace(
-			Alg_WC_PO_Core::get_default_action_option_values(),
-			get_option( 'alg_wc_po_actions', array() )
-		);
-		$this->offer->process_action( $action, array(
-			'do_send_email' => true,
-			'email_subject' => wc_clean( $options[ "{$action}_default_email_subject" ] ),
-			'email_heading' => wc_clean( $options[ "{$action}_default_email_heading" ] ),
-			'email_content' => wp_kses_post( $options[ "{$action}_default_email_content" ] ),
-		) );
-
+	function process_action( $action, $counter_price = null ) {
+		$args = Alg_WC_Price_Offer::get_default_action_args( $action );
+		if ( 'counter' === $action ) {
+			$args['counter_price'] = $counter_price;
+		}
+		return $this->offer->apply_action( $action, $args );
 	}
 
 }

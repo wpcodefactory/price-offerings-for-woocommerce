@@ -2,7 +2,7 @@
 /**
  * Price Offers for WooCommerce - Admin Meta Boxes - Custom Post
  *
- * @version 3.5.1
+ * @version 3.6.0
  * @since   2.0.0
  *
  * @author  WPFactory
@@ -17,7 +17,7 @@ class Alg_WC_PO_Meta_Boxes_Offer {
 	/**
 	 * Constructor.
 	 *
-	 * @version 3.5.0
+	 * @version 3.6.0
 	 * @since   2.0.0
 	 */
 	function __construct() {
@@ -28,12 +28,45 @@ class Alg_WC_PO_Meta_Boxes_Offer {
 		add_action( 'save_post_alg_wc_price_offer', array( $this, 'save_meta_boxes' ) );
 		add_action( 'admin_menu', array( $this, 'remove_publish_meta_box' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
+		add_action( 'admin_notices', array( $this, 'error_notice' ) );
+	}
+
+	/**
+	 * error_notice.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function error_notice() {
+		if (
+			alg_wc_po()->core->is_admin_single_price_offer_screen() &&
+			( $message = $this->get_error() )
+		) {
+			echo '<div class="notice notice-error"><p>' . esc_html( $message ) . '</p></div>';
+		}
+	}
+
+	/**
+	 * get_error.
+	 *
+	 * The error of the last update by the current user. It is shown only once.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function get_error() {
+		$key     = 'alg_wc_po_error_' . get_current_user_id();
+		$message = get_transient( $key );
+		if ( $message ) {
+			delete_transient( $key );
+		}
+		return $message;
 	}
 
 	/**
 	 * enqueue_admin_assets.
 	 *
-	 * @version 3.5.0
+	 * @version 3.6.0
 	 * @since   2.0.0
 	 */
 	function enqueue_admin_assets() {
@@ -56,6 +89,17 @@ class Alg_WC_PO_Meta_Boxes_Offer {
 			array( 'jquery' ),
 			alg_wc_po()->version,
 			true
+		);
+
+		wp_localize_script(
+			'alg-wc-price-offerings-admin-meta-boxes',
+			'alg_wc_po_ai',
+			array(
+				'nonce'   => wp_create_nonce( 'alg_wc_po_ai' ),
+				'working' => __( 'Working...', 'price-offerings-for-woocommerce' ),
+				'error'   => __( 'No answer from the shop. Please try again.', 'price-offerings-for-woocommerce' ),
+				'undo'    => __( 'Undo', 'price-offerings-for-woocommerce' ),
+			)
 		);
 	}
 
@@ -184,7 +228,7 @@ class Alg_WC_PO_Meta_Boxes_Offer {
 	/**
 	 * meta_box_data.
 	 *
-	 * @version 3.5.0
+	 * @version 3.6.0
 	 * @since   2.0.0
 	 *
 	 * @todo    (dev) add `get_user_agent()`?
@@ -213,6 +257,7 @@ class Alg_WC_PO_Meta_Boxes_Offer {
 						<td><?php echo wp_kses( $offer->get_price_summary(), Alg_WC_PO_Core::get_price_allowed_html() ); ?></td>
 					</tr>
 				<?php endif; ?>
+				<?php do_action( 'alg_wc_po_meta_box_data_after_price', $offer ); ?>
 				<?php if ( in_array( 'quantity', $allowed_fields ) || is_admin() ) : ?>
 					<?php if (
 						false !== ( $quantity = $offer->get_quantity() ) &&
@@ -322,7 +367,7 @@ class Alg_WC_PO_Meta_Boxes_Offer {
 	/**
 	 * meta_box_actions.
 	 *
-	 * @version 3.5.0
+	 * @version 3.6.0
 	 * @since   2.0.0
 	 *
 	 * @todo    (dev) "Send email" checkboxes
@@ -352,6 +397,7 @@ class Alg_WC_PO_Meta_Boxes_Offer {
 						?></option>
 					<?php } ?>
 				</select>
+				<?php alg_wc_po()->core->ai->output_button( 'suggest' ); ?>
 			</div>
 
 			<div class="alg-wc-price-offer-show-for-reject alg-wc-price-offer-actions-data">
@@ -376,6 +422,7 @@ class Alg_WC_PO_Meta_Boxes_Offer {
 				<textarea id="alg-wc-price-offer-email-content-reject" name="alg_wc_price_offer_email_content_reject" class="widefat alg-wc-price-offer-action-email-content"><?php
 					echo wp_kses_post( trim( $options['reject_default_email_content'] ) );
 				?></textarea>
+				<?php alg_wc_po()->core->ai->output_button( 'reply', 'reject' ); ?>
 
 			</div>
 
@@ -401,6 +448,7 @@ class Alg_WC_PO_Meta_Boxes_Offer {
 				<textarea id="alg-wc-price-offer-email-content-accept" name="alg_wc_price_offer_email_content_accept" class="widefat alg-wc-price-offer-action-email-content"><?php
 					echo wp_kses_post( trim( $options['accept_default_email_content'] ) );
 				?></textarea>
+				<?php alg_wc_po()->core->ai->output_button( 'reply', 'accept' ); ?>
 
 			</div>
 
@@ -435,6 +483,7 @@ class Alg_WC_PO_Meta_Boxes_Offer {
 				<textarea id="alg-wc-price-offer-email-content-counter" name="alg_wc_price_offer_email_content_counter" class="widefat alg-wc-price-offer-action-email-content"><?php
 					echo wp_kses_post( trim( $options['counter_default_email_content'] ) );
 				?></textarea>
+				<?php alg_wc_po()->core->ai->output_button( 'reply', 'counter' ); ?>
 
 			</div>
 
@@ -507,7 +556,7 @@ class Alg_WC_PO_Meta_Boxes_Offer {
 	/**
 	 * check_user_capability.
 	 *
-	 * @version 3.5.0
+	 * @version 3.6.0
 	 * @since   3.5.0
 	 */
 	function check_user_capability( $offer_id ) {
@@ -517,7 +566,7 @@ class Alg_WC_PO_Meta_Boxes_Offer {
 			(
 				// Frontend vendor dashboard (e.g., Dokan)
 				is_user_logged_in() &&
-				( $product_id = get_post_meta( $offer_id, 'product_id', true ) ) &&
+				( $product_id = ( new Alg_WC_Price_Offer( $offer_id ) )->get_product_id( true ) ) &&
 				(int) get_post_field( 'post_author', $product_id ) === get_current_user_id()
 			)
 		);
@@ -526,7 +575,7 @@ class Alg_WC_PO_Meta_Boxes_Offer {
 	/**
 	 * save_meta_boxes.
 	 *
-	 * @version 3.5.0
+	 * @version 3.6.0
 	 * @since   2.0.0
 	 *
 	 * @todo    (dev) notices?
@@ -549,7 +598,8 @@ class Alg_WC_PO_Meta_Boxes_Offer {
 		}
 
 		// Check offer
-		if ( ! ( $offer = new Alg_WC_Price_Offer( $post_id ) ) ) {
+		$offer = new Alg_WC_Price_Offer( $post_id );
+		if ( ! $offer->exists() ) {
 			return;
 		}
 
@@ -563,9 +613,6 @@ class Alg_WC_PO_Meta_Boxes_Offer {
 
 		// Get action
 		$action = sanitize_text_field( wp_unslash( $_POST['alg_wc_price_offer_action'] ) );
-
-		// Update status
-		$offer->update_status( 'alg_wc_po_' . $action );
 
 		// Action args
 		$action_args = array();
@@ -597,8 +644,11 @@ class Alg_WC_PO_Meta_Boxes_Offer {
 			}
 		}
 
-		// Process action
-		$offer->process_action( $action, $action_args );
+		// Update status and process action
+		$result = $offer->apply_action( $action, $action_args );
+		if ( is_wp_error( $result ) ) {
+			set_transient( 'alg_wc_po_error_' . get_current_user_id(), $result->get_error_message(), MINUTE_IN_SECONDS );
+		}
 
 		// Re-add callback
 		add_action( 'save_post_alg_wc_price_offer', array( $this, 'save_meta_boxes' ) );

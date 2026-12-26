@@ -2,7 +2,7 @@
 Contributors: wpcodefactory, anbinder, karzin, omardabbas, aegkr
 Tags: woocommerce, price, offers, price offers, negotiations
 Tested up to: 7.2
-Stable tag: 3.5.3
+Stable tag: 3.6.0
 License: GNU General Public License v3.0
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -80,8 +80,32 @@ Adds a detailed offers report to each product's admin edit page, displaying all 
 
 Enable the Name Your Price field on archive and category pages (shop pages), to allow customers to browse & set their own prices directly from these pages.
 
+### 🚀 "My Offers" in My Account ###
+
+Logged-in customers can see their offers and your answers in "My account", and add accepted offers to the cart. You can turn this on in the settings.
+
+### 🚀 Answer Many Offers at Once ###
+
+Accept or reject several offers with one click in the offers list, and find offers by customer email, name, phone, product or SKU.
+
+### 🚀 AI Helps You Answer ###
+
+Click "Suggest an answer" on an offer, and AI suggests to accept it, reject it or send a counter price, and tells you why. It never goes below your minimum price. "Write the reply" then writes the email in the language of your customer. You check everything, and nothing is sent until you click "Update".
+
+AI is optional and works with WPFactory AI credits. It is off until you connect your shop.
+
+### 🚀 Offer Form in Any Page ###
+
+Show the form in the page, without a popup, with the `[alg_wc_price_offers_form]` shortcode.
+
+### 🚀 Privacy Tools ###
+
+Offers are a part of the WordPress "Export Personal Data" and "Erase Personal Data" tools.
+
 ### 🚀 Advanced Options  ###
 
+* Works with the classic cart and checkout and with the Cart and Checkout blocks
+* Open the cart or the checkout from the link in the emails
 * Exclude price offers from coupons
 * REST API support to list, retrieve and update offers
 
@@ -92,6 +116,18 @@ The plugin is free, including all features listed above, but if you want to go f
 ### 🏆 Enable Name Your Price by Product ###
 
 The plugin free version enables open pricing site-wide by default (with filters mentioned above), the Pro version allows you to select on a product level which products to have this option enabled.
+
+### 🏆 Accept and Reject Offers Automatically ###
+
+Set a price, or a percent of the product price, at which offers are accepted or rejected automatically.
+
+### 🏆 Minimum Offer as % of the Product Price ###
+
+Refuse offers that are too low before they are sent, for all products at once.
+
+### 🏆 Offers That Expire ###
+
+Choose for how many days an accepted price can be used, and send a reminder email before it ends.
 
 ___
 ## ❤️ User Testimonials: See What Others Are Saying!##
@@ -145,6 +181,14 @@ This service is provided by Google LLC:
 * Terms of Service: https://policies.google.com/terms
 * Privacy Policy: https://policies.google.com/privacy
 
+This plugin can also use WPFactory AI (https://ai.wpfactory.com), a service by WPFactory, for its AI features, paid with WPFactory credits. Nothing is sent until a site administrator connects the site on the AI Credits screen with an email address and a 6-digit code sent to it. When connecting, the site address and that email address are sent. After that, the text of each AI request the plugin makes is sent when a user starts it; WPFactory AI passes it to Anthropic, its AI provider, to produce the answer. WPFactory AI keeps only numbers about each request (tokens, credits, time), never its content.
+
+* "Suggest an answer" sends the product name, its prices and stock, the lowest price you allow, the offered price and quantity, and the prices and results of earlier offers for the same product.
+* "Write the reply" sends the message of the customer. The customer's name, email addresses, links and phone numbers are removed from it first.
+
+Terms: https://wpfactory.com/terms-conditions/#wpfactory-ai
+Privacy: https://wpfactory.com/privacy-policy/#wpfactory-ai
+
 == Installation ==
 
 **Follow these simplified steps to get your plugin up and running:**
@@ -170,6 +214,39 @@ This service is provided by Google LLC:
 Once activated, access the plugin's settings by navigating to the “WPFactory” menu and look for the relevant tab.
 
 == Changelog ==
+
+= 3.6.0 - 26/12/2026 =
+* Fix - Cart - A product without a price could be ordered for 0 after its offer was cancelled. The offer now leaves the cart, with a notice.
+* Fix - Cart - A new price from the shop now replaces the old one in the cart.
+* Fix - Checkout - The offered price is kept when a payment fails and the customer tries again.
+* Fix - Checkout block - Offers are now completed after the order, so the link works only once.
+* Fix - Checkout block - Offers for more than one piece can now be paid.
+* Fix - Form - Product, price limits, required fields, email and reCAPTCHA are now also checked by the shop, not only by the browser.
+* Fix - Form - A page refresh no longer sends the offer again.
+* Fix - Form - The chosen variation is now saved with the offer.
+* Fix - Emails - Shortcodes typed by a customer no longer run.
+* Fix - Actions - A counter offer without a price is no longer saved or sent.
+* Fix - REST API - "Cancel" no longer sends an empty email; "counter" now needs a price (`counter_price`).
+* Fix - Offers are now visible only to users who can edit posts of others (e.g., shop managers), not to Contributors and Authors.
+* Fix - Pro - Dokan - Vendors without products no longer see offers of others; offers for variations added.
+* Fix - Pro - Auto-accept no longer works for products with offers disabled.
+* Feature - AI - "Suggest an answer" (accept, reject or a counter price) and "Write the reply" on the offer page, with WPFactory AI credits. Off until you connect your shop.
+* Feature - "My offers" tab in "My account" (disabled by default).
+* Feature - Offers list - Accept and reject several offers at once; search by email, name, phone, product and SKU.
+* Feature - `[alg_wc_price_offers_form]` shortcode: the form in the page, without a popup.
+* Feature - Offers added to the WordPress personal data export and erase tools.
+* Feature - Pro - Offers that expire, with a reminder email (disabled by default).
+* Feature - Pro - Auto-accept and auto-reject by % of the product price (disabled by default).
+* Feature - Pro - Minimum offer as % of the product price (disabled by default).
+* Dev - "Link in the emails" option added: home page (as now), cart or checkout.
+* Dev - Auto-Uncomplete - "Order status failed" and "Order status refunded" added.
+* Dev - Popup can be used with the keyboard only.
+* Dev - Admin settings restyled, with documentation and support links. All settings keep their names and values.
+* Dev - Cart and Checkout blocks compatibility declared.
+* Dev - WPFactory AI - Library added (1.8.0).
+* Dev - WPFactory Cross-Selling - Library updated (to v1.2.4).
+* Dev - WPFactory Key Manager - Library updated (to v1.1.2).
+* Requires PHP: 7.4.
 
 = 3.5.3 - 23/12/2026 =
 * Dev - Security - Token generation algorithm improved. Thanks to Zen for reporting this issue.

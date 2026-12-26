@@ -2,7 +2,7 @@
 /**
  * Price Offers for WooCommerce - Button Section Settings
  *
- * @version 3.5.0
+ * @version 3.6.0
  * @since   1.0.0
  *
  * @author  WPFactory
@@ -29,7 +29,7 @@ class Alg_WC_PO_Settings_Button extends Alg_WC_PO_Settings_Section {
 	/**
 	 * get_settings.
 	 *
-	 * @version 3.5.0
+	 * @version 3.6.0
 	 * @since   1.0.0
 	 *
 	 * @todo    (dev) more info about position priorities, e.g.: __( 'Standard priorities for "Inside single product summary": title - 5, rating - 10, price - 10, excerpt - 20, add to cart - 30, meta - 40, sharing - 50', 'price-offerings-for-woocommerce' )
@@ -74,6 +74,12 @@ class Alg_WC_PO_Settings_Button extends Alg_WC_PO_Settings_Section {
 					/* Translators: %s: Shortcode name. */
 					__( 'Alternatively, you can use the %s shortcode.', 'price-offerings-for-woocommerce' ),
 					'<code>[alg_wc_price_offers_button]</code>'
+				) . ' ' .
+				sprintf(
+					/* Translators: %1$s: Shortcode, %2$s: Shortcode with a product ID. */
+					__( 'To show the form in the page, without a popup, use %1$s or %2$s.', 'price-offerings-for-woocommerce' ),
+					'<code>[alg_wc_price_offers_form]</code>',
+					'<code>[alg_wc_price_offers_form product_id="123"]</code>'
 				),
 				'id'       => 'alg_wc_price_offerings_button[position_single_hook]',
 				'type'     => 'select',
@@ -91,7 +97,8 @@ class Alg_WC_PO_Settings_Button extends Alg_WC_PO_Settings_Section {
 				),
 			),
 			array(
-				'desc'     => __( 'Position priority', 'price-offerings-for-woocommerce' ),
+				'title'    => __( 'Position priority', 'price-offerings-for-woocommerce' ),
+				'desc_tip' => __( 'A higher number moves the button lower.', 'price-offerings-for-woocommerce' ),
 				'id'       => 'alg_wc_price_offerings_button[position_single_priority]',
 				'type'     => 'number',
 				'default'  => 31,
@@ -119,7 +126,7 @@ class Alg_WC_PO_Settings_Button extends Alg_WC_PO_Settings_Section {
 				),
 			),
 			array(
-				'desc'     => __( 'Position priority', 'price-offerings-for-woocommerce' ),
+				'title'    => __( 'Position priority on archive pages', 'price-offerings-for-woocommerce' ),
 				'id'       => 'alg_wc_price_offerings_button[position_archives_priority]',
 				'type'     => 'number',
 				'default'  => 9,
@@ -133,7 +140,7 @@ class Alg_WC_PO_Settings_Button extends Alg_WC_PO_Settings_Section {
 				'css'      => 'width:100%;',
 			),
 			array(
-				'desc'     => __( 'Custom position priority', 'price-offerings-for-woocommerce' ),
+				'title'    => __( 'Custom position priority', 'price-offerings-for-woocommerce' ),
 				'desc_tip' => __( 'Add custom hook priority. If adding more than one hook, separate with vertical bar ( | ).', 'price-offerings-for-woocommerce' ),
 				'id'       => 'alg_wc_price_offerings_button[position_custom_priority]',
 				'type'     => 'textarea',

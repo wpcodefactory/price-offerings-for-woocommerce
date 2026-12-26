@@ -2,7 +2,7 @@
 /**
  * Price Offers for WooCommerce - General Section Settings
  *
- * @version 3.3.2
+ * @version 3.6.0
  * @since   1.0.0
  *
  * @author  WPFactory
@@ -29,7 +29,7 @@ class Alg_WC_PO_Settings_General extends Alg_WC_PO_Settings_Section {
 	/**
 	 * get_settings.
 	 *
-	 * @version 3.3.2
+	 * @version 3.6.0
 	 * @since   1.0.0
 	 */
 	function get_settings() {
@@ -52,8 +52,7 @@ class Alg_WC_PO_Settings_General extends Alg_WC_PO_Settings_Section {
 					'yes'           => __( 'Enable for all products', 'price-offerings-for-woocommerce' ),
 					'no'            => __( 'Enable for selected products only', 'price-offerings-for-woocommerce' ),
 				),
-				'desc'              => apply_filters( 'alg_wc_price_offerings_settings',
-					'You will need <a href="https://wpfactory.com/item/price-offerings-for-woocommerce/" target="_blank">Price Offers for WooCommerce Pro</a> to use "Enable for selected products only" option.' ),
+				'desc'              => $this->get_pro_note(),
 				'custom_attributes' => apply_filters( 'alg_wc_price_offerings_settings', array( 'disabled' => 'disabled' ) ),
 			),
 			array(
@@ -74,7 +73,7 @@ class Alg_WC_PO_Settings_General extends Alg_WC_PO_Settings_Section {
 				'checkboxgroup'     => 'end',
 			),
 			array(
-				'desc'              => __( 'Above price', 'price-offerings-for-woocommerce' ),
+				'title'             => __( 'Exclude above price', 'price-offerings-for-woocommerce' ),
 				'desc_tip'          => __( 'Excludes all products with the price higher than the set price.', 'price-offerings-for-woocommerce' ) . ' ' .
 					__( 'Ignored if set to zero.', 'price-offerings-for-woocommerce' ),
 				'id'                => 'alg_wc_price_offerings_exclude[above_price]',
@@ -83,7 +82,7 @@ class Alg_WC_PO_Settings_General extends Alg_WC_PO_Settings_Section {
 				'custom_attributes' => array( 'min' => 0, 'step' => 0.0000001 ),
 			),
 			array(
-				'desc'              => __( 'Below price', 'price-offerings-for-woocommerce' ),
+				'title'             => __( 'Exclude below price', 'price-offerings-for-woocommerce' ),
 				'desc_tip'          => __( 'Excludes all products with the price lower than the set price.', 'price-offerings-for-woocommerce' ) . ' ' .
 					__( 'Ignored if set to zero.', 'price-offerings-for-woocommerce' ),
 				'id'                => 'alg_wc_price_offerings_exclude[below_price]',
@@ -101,6 +100,14 @@ class Alg_WC_PO_Settings_General extends Alg_WC_PO_Settings_Section {
 					'all'       => __( 'All users', 'price-offerings-for-woocommerce' ),
 					'logged_in' => __( 'Logged-in users only', 'price-offerings-for-woocommerce' ),
 				),
+			),
+			array(
+				'title'             => __( '"My offers" tab', 'price-offerings-for-woocommerce' ),
+				'desc'              => __( 'Enable', 'price-offerings-for-woocommerce' ),
+				'desc_tip'          => __( 'Adds a "My offers" tab to the "My account" page. Logged-in customers see their offers, your answers, and can add accepted offers to the cart.', 'price-offerings-for-woocommerce' ),
+				'id'                => 'alg_wc_po_my_account',
+				'type'              => 'checkbox',
+				'default'           => 'no',
 			),
 			array(
 				'id'                => 'alg_wc_price_offerings_general_options',
@@ -122,6 +129,7 @@ class Alg_WC_PO_Settings_General extends Alg_WC_PO_Settings_Section {
 				'default'           => 'no',
 				'checkboxgroup'     => 'start',
 				'show_if_checked'   => 'option',
+				'custom_attributes' => apply_filters( 'alg_wc_price_offerings_settings', array( 'disabled' => 'disabled' ) ),
 			),
 			array(
 				'desc'              => __( 'Per variation', 'price-offerings-for-woocommerce' ),
@@ -131,6 +139,7 @@ class Alg_WC_PO_Settings_General extends Alg_WC_PO_Settings_Section {
 				'default'           => 'no',
 				'checkboxgroup'     => 'end',
 				'show_if_checked'   => 'yes',
+				'custom_attributes' => apply_filters( 'alg_wc_price_offerings_settings', array( 'disabled' => 'disabled' ) ),
 			),
 			array(
 				'title'             => __( 'Per product category', 'price-offerings-for-woocommerce' ),
@@ -143,15 +152,17 @@ class Alg_WC_PO_Settings_General extends Alg_WC_PO_Settings_Section {
 					'yes'  => __( 'Require categories', 'price-offerings-for-woocommerce' ),
 					'excl' => __( 'Exclude categories', 'price-offerings-for-woocommerce' ),
 				),
+				'custom_attributes' => apply_filters( 'alg_wc_price_offerings_settings', array( 'disabled' => 'disabled' ) ),
 			),
 			array(
-				'desc'              => __( 'Product categories', 'price-offerings-for-woocommerce' ),
+				'title'             => __( 'Product categories', 'price-offerings-for-woocommerce' ),
 				'desc_tip'          => __( 'Ignored if the "Per product category" option is set to "Disabled".', 'price-offerings-for-woocommerce' ),
 				'id'                => 'alg_wc_price_offerings_per_category_cats',
 				'type'              => 'multiselect',
 				'class'             => 'chosen_select',
 				'default'           => array(),
 				'options'           => $this->get_terms( 'product_cat' ),
+				'custom_attributes' => apply_filters( 'alg_wc_price_offerings_settings', array( 'disabled' => 'disabled' ) ),
 			),
 			array(
 				'id'                => 'alg_wc_price_offerings_selected_products_options',

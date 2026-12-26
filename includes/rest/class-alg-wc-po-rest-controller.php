@@ -4,7 +4,7 @@
  *
  * Handles requests to the /alg_wc_price_offers endpoint.
  *
- * @version 3.5.0
+ * @version 3.6.0
  * @since   2.9.0
  *
  * @author  WPFactory
@@ -213,7 +213,7 @@ class Alg_WC_PO_REST_Controller extends WC_REST_CRUD_Controller {
 	/**
 	 * Prepare a single offer for create or update.
 	 *
-	 * @version 3.5.0
+	 * @version 3.6.0
 	 * @since   2.9.0
 	 *
 	 * @param   WP_REST_Request  $request Request object.
@@ -234,7 +234,14 @@ class Alg_WC_PO_REST_Controller extends WC_REST_CRUD_Controller {
 				switch ( $key ) {
 
 					case 'action':
-						$rest_offer->process_action( $value );
+						$result = $rest_offer->process_action( $value, $request['counter_price'] );
+						if ( is_wp_error( $result ) ) {
+							return new WP_Error( $result->get_error_code(), $result->get_error_message(), array( 'status' => 400 ) );
+						}
+						break;
+
+					case 'counter_price':
+						// Used by the "counter" action.
 						break;
 
 					case 'meta_data':
@@ -272,7 +279,7 @@ class Alg_WC_PO_REST_Controller extends WC_REST_CRUD_Controller {
 	/**
 	 * Get the Offer's schema, conforming to JSON Schema.
 	 *
-	 * @version 3.5.0
+	 * @version 3.6.0
 	 * @since   2.9.0
 	 *
 	 * @return  array
@@ -298,6 +305,11 @@ class Alg_WC_PO_REST_Controller extends WC_REST_CRUD_Controller {
 					'description' => __( 'Process action.', 'price-offerings-for-woocommerce' ),
 					'type'        => 'string',
 					'context'     => array( 'view', 'edit' ),
+				),
+				'counter_price' => array(
+					'description' => __( 'Your price for the "counter" action.', 'price-offerings-for-woocommerce' ),
+					'type'        => array( 'number', 'string' ),
+					'context'     => array( 'edit' ),
 				),
 				'meta_data' => array(
 					'description' => __( 'Meta data.', 'price-offerings-for-woocommerce' ),

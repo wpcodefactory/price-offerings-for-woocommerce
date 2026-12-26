@@ -2,7 +2,7 @@
 /**
  * Price Offers for WooCommerce - Compatibility Section Settings
  *
- * @version 3.4.1
+ * @version 3.6.0
  * @since   3.3.2
  *
  * @author  WPFactory
@@ -29,7 +29,7 @@ class Alg_WC_PO_Settings_Compatibility extends Alg_WC_PO_Settings_Section {
 	/**
 	 * get_settings.
 	 *
-	 * @version 3.4.1
+	 * @version 3.6.0
 	 * @since   3.3.2
 	 */
 	function get_settings() {
@@ -50,15 +50,14 @@ class Alg_WC_PO_Settings_Compatibility extends Alg_WC_PO_Settings_Section {
 							__( 'Dokan', 'price-offerings-for-woocommerce' ) .
 						'</a>'
 					) .
-					apply_filters( 'alg_wc_price_offerings_settings',
-						'<br>You will need the <a href="https://wpfactory.com/item/price-offerings-for-woocommerce/" target="_blank">Price Offers for WooCommerce Pro</a> plugin to enable this option.' ),
+					' ' . $this->get_pro_note(),
 				'id'                => 'alg_wc_po_dokan_enabled',
 				'type'              => 'checkbox',
 				'default'           => 'no',
 				'custom_attributes' => apply_filters( 'alg_wc_price_offerings_settings', array( 'disabled' => 'disabled' ) ),
 			),
 			array(
-				'desc'              => __( 'Offer details for vendors', 'price-offerings-for-woocommerce' ),
+				'title'             => __( 'Offer details for vendors', 'price-offerings-for-woocommerce' ),
 				'desc_tip'          => __( 'Select the offer details that you want vendors to see in their dashboard.', 'price-offerings-for-woocommerce' ),
 				'id'                => 'alg_wc_po_dokan_vendor_allowed_fields',
 				'type'              => 'multiselect',

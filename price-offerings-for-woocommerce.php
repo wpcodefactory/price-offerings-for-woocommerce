@@ -3,10 +3,10 @@
  * Plugin Name: Name Your Price: Make Your Own Offer for WooCommerce
  * Plugin URI: https://wpfactory.com/item/price-offerings-for-woocommerce/
  * Description: Allows your customers to start product price negotiations with you.
- * Version: 3.5.3
+ * Version: 3.6.0
  * Author: WPFactory
  * Author URI: https://wpfactory.com
- * Requires PHP: 7.3
+ * Requires PHP: 7.4
  * Requires at least: 4.4
  * Text Domain: price-offerings-for-woocommerce
  * Domain Path: /langs
@@ -43,7 +43,7 @@ if ( 'price-offerings-for-woocommerce.php' === basename( __FILE__ ) ) {
 /**
  * Plugin version.
  */
-defined( 'ALG_WC_PO_VERSION' ) || define( 'ALG_WC_PO_VERSION', '3.5.3' );
+defined( 'ALG_WC_PO_VERSION' ) || define( 'ALG_WC_PO_VERSION', '3.6.0' );
 
 /**
  * Plugin file.

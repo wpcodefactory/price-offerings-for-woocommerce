@@ -2,7 +2,7 @@
 /**
  * Price Offers for WooCommerce - Advanced Section Settings
  *
- * @version 3.3.2
+ * @version 3.6.0
  * @since   3.3.2
  *
  * @author  WPFactory
@@ -29,7 +29,7 @@ class Alg_WC_PO_Settings_Advanced extends Alg_WC_PO_Settings_Section {
 	/**
 	 * get_settings.
 	 *
-	 * @version 3.3.2
+	 * @version 3.6.0
 	 * @since   3.3.2
 	 */
 	function get_settings() {
@@ -50,7 +50,7 @@ class Alg_WC_PO_Settings_Advanced extends Alg_WC_PO_Settings_Section {
 				'options'           => wp_list_pluck( WC()->payment_gateways->payment_gateways(), 'title' ),
 			),
 			array(
-				'desc_tip'          => __( 'Exclude or restrict?', 'price-offerings-for-woocommerce' ),
+				'title'             => __( 'Exclude or restrict?', 'price-offerings-for-woocommerce' ),
 				'id'                => 'alg_wc_po_payment_gateways_action',
 				'type'              => 'select',
 				'class'             => 'chosen_select',
@@ -58,6 +58,19 @@ class Alg_WC_PO_Settings_Advanced extends Alg_WC_PO_Settings_Section {
 				'options'           => array(
 					'exclude' => __( 'Exclude', 'price-offerings-for-woocommerce' ), // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude
 					'require' => __( 'Restrict', 'price-offerings-for-woocommerce' ),
+				),
+			),
+			array(
+				'title'             => __( 'Link in the emails', 'price-offerings-for-woocommerce' ),
+				'desc_tip'          => __( 'Where the link in the "Accept" and "Counter" emails opens. In all cases the product is added to the cart first.', 'price-offerings-for-woocommerce' ),
+				'id'                => 'alg_wc_po_link_target',
+				'type'              => 'select',
+				'class'             => 'chosen_select',
+				'default'           => 'home',
+				'options'           => array(
+					'home'     => __( 'Home page address, then the cart', 'price-offerings-for-woocommerce' ),
+					'cart'     => __( 'Cart page', 'price-offerings-for-woocommerce' ),
+					'checkout' => __( 'Checkout page', 'price-offerings-for-woocommerce' ),
 				),
 			),
 			array(

@@ -1,7 +1,7 @@
 /**
  * Price Offers for WooCommerce - Admin Meta Boxes CSS
  *
- * @version 3.5.0
+ * @version 3.6.0
  * @since   3.5.0
  *
  * @author  WPFactory
@@ -40,4 +40,48 @@
 
 .alg-wc-price-offer-action-email-content {
 	height: 200px;
+}
+
+/* AI */
+.alg-wc-po-ai {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 10px;
+	margin-top: 10px;
+}
+
+.alg-wc-po-ai .button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.alg-wc-po-ai-note {
+	color: #646970;
+}
+
+.alg-wc-po-ai-result {
+	flex-basis: 100%;
+}
+
+.alg-wc-po-ai-result:not(:empty) {
+	box-sizing: border-box;
+	padding: 10px 12px;
+	border-left: 4px solid #2271b1;
+	background: #f0f6fc;
+}
+
+.alg-wc-po-ai-result.is-error {
+	border-left-color: #d63638;
+	background: #fcf0f1;
+}
+
+.alg-wc-po-ai-result p {
+	margin: 4px 0 0;
+}
+
+.alg-wc-po-ai-result .button-link {
+	display: block;
+	margin-top: 4px;
 }

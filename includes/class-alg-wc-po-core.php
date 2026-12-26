@@ -2,7 +2,7 @@
 /**
  * Price Offers for WooCommerce - Core Class
  *
- * @version 3.5.1
+ * @version 3.6.0
  * @since   1.0.0
  *
  * @author  WPFactory
@@ -39,9 +39,25 @@ class Alg_WC_PO_Core {
 	public $offer_meta_boxes;
 
 	/**
+	 * admin_header.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	public $admin_header;
+
+	/**
+	 * ai.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	public $ai;
+
+	/**
 	 * Constructor.
 	 *
-	 * @version 3.5.0
+	 * @version 3.6.0
 	 * @since   1.0.0
 	 *
 	 * @todo    (desc) list placeholders in the Actions meta box
@@ -81,6 +97,15 @@ class Alg_WC_PO_Core {
 		// REST API
 		$this->maybe_init_rest_api();
 
+		// "My offers" tab in "My account"
+		require_once plugin_dir_path( __FILE__ ) . 'class-alg-wc-po-my-account.php';
+
+		// Privacy
+		require_once plugin_dir_path( __FILE__ ) . 'class-alg-wc-po-privacy.php';
+
+		// AI
+		$this->ai = require_once plugin_dir_path( __FILE__ ) . 'class-alg-wc-po-ai.php';
+
 		// Offer meta boxes
 		$this->offer_meta_boxes = require_once plugin_dir_path( __FILE__ ) . 'class-alg-wc-po-meta-boxes-offer.php';
 
@@ -89,6 +114,12 @@ class Alg_WC_PO_Core {
 
 			// Product meta boxes
 			require_once plugin_dir_path( __FILE__ ) . 'class-alg-wc-po-meta-boxes-product.php';
+
+			// Header of the plugin's screens
+			$this->admin_header = require_once plugin_dir_path( __FILE__ ) . 'class-alg-wc-po-admin-header.php';
+
+			// Offers list: search, bulk actions
+			require_once plugin_dir_path( __FILE__ ) . 'class-alg-wc-po-offers-list.php';
 
 			// CSS
 			add_action( 'admin_enqueue_scripts', array( $this, 'admin_css' ) );
@@ -134,36 +165,68 @@ class Alg_WC_PO_Core {
 	}
 
 	/**
+	 * verify_recaptcha.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function verify_recaptcha( $response ) {
+		$form_options = get_option( 'alg_wc_price_offerings_form', array() );
+		$form_options = array_merge( array( 'recaptcha_secret_key' => '' ), $form_options );
+		if ( '' === $response || '' === $form_options['recaptcha_secret_key'] ) {
+			return false;
+		}
+
+		$http_response = wp_remote_post( 'https://www.google.com/recaptcha/api/siteverify', array(
+			'body' => array(
+				'secret'   => $form_options['recaptcha_secret_key'],
+				'response' => $response,
+			),
+		) );
+
+		$verify = (
+			(
+				! is_wp_error( $http_response ) &&
+				200 === wp_remote_retrieve_response_code( $http_response )
+			) ?
+			json_decode( wp_remote_retrieve_body( $http_response ) ) :
+			false
+		);
+
+		return ( ! empty( $verify->success ) );
+	}
+
+	/**
+	 * is_recaptcha_passed.
+	 *
+	 * Google checks each response only once. The response that was checked in the browser is remembered for the form.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function is_recaptcha_passed( $response ) {
+		$key = 'alg_wc_po_rc_' . md5( $response );
+		if ( '' !== $response && get_transient( $key ) ) {
+			delete_transient( $key );
+			return true;
+		}
+		return $this->verify_recaptcha( $response );
+	}
+
+	/**
 	 * reCAPTCHA AJAX.
 	 *
-	 * @version 3.5.1
+	 * @version 3.6.0
 	 * @since   2.9.9
 	 */
 	function recaptcha_ajax() {
 		$res = 0;
 
 		if ( isset( $_POST['recaptcha_response'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-			$form_options = get_option( 'alg_wc_price_offerings_form', array() );
-			$form_options = array_merge( array( 'recaptcha_secret_key' => '' ), $form_options );
-			$secret       = $form_options['recaptcha_secret_key'];
-
 			$response = sanitize_text_field( wp_unslash( $_POST['recaptcha_response'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 
-			$url = 'https://www.google.com/recaptcha/api/siteverify';
-			$url = add_query_arg( array( 'secret' => $secret, 'response' => $response ), $url );
-
-			$http_response = wp_remote_get( $url );
-
-			$verify = (
-				(
-					! is_wp_error( $http_response ) &&
-					200 === wp_remote_retrieve_response_code( $http_response )
-				) ?
-				json_decode( wp_remote_retrieve_body( $http_response ) ) :
-				false
-			);
-
-			if ( ! empty( $verify->success ) ) {
+			if ( $this->verify_recaptcha( $response ) ) {
+				set_transient( 'alg_wc_po_rc_' . md5( $response ), 1, 10 * MINUTE_IN_SECONDS );
 				$res = 1;
 			}
 		}
@@ -429,13 +492,14 @@ class Alg_WC_PO_Core {
 	/**
 	 * render_columns.
 	 *
-	 * @version 3.5.0
+	 * @version 3.6.0
 	 * @since   2.0.0
 	 *
 	 * @todo    (dev) links?
 	 */
 	function render_columns( $column, $postid ) {
-		if ( ( $offer = new Alg_WC_Price_Offer( $postid ) ) ) {
+		$offer = new Alg_WC_Price_Offer( $postid );
+		if ( $offer->exists() ) {
 			switch ( $column ) {
 
 				case 'date_created':
@@ -470,9 +534,24 @@ class Alg_WC_PO_Core {
 	}
 
 	/**
+	 * get_post_type_capabilities.
+	 *
+	 * Offers have names, emails and phones of shoppers, so only the users who can edit posts of others see them (e.g., editors and shop managers).
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function get_post_type_capabilities() {
+		return apply_filters( 'alg_wc_po_post_type_capabilities', array(
+			'edit_posts'   => 'edit_others_posts',
+			'delete_posts' => 'delete_others_posts',
+		) );
+	}
+
+	/**
 	 * create_post_type.
 	 *
-	 * @version 2.0.0
+	 * @version 3.6.0
 	 * @since   2.0.0
 	 *
 	 * @see     https://developer.wordpress.org/reference/functions/register_post_type/
@@ -504,6 +583,7 @@ class Alg_WC_PO_Core {
 				'show_ui'            => true,
 				'show_in_menu'       => true,
 				'query_var'          => false,
+				'capabilities'       => $this->get_post_type_capabilities(),
 				'map_meta_cap'       => true,
 				'has_archive'        => false,
 				'hierarchical'       => false,
@@ -576,6 +656,25 @@ class Alg_WC_PO_Core {
 				__( 'Unfortunately, we can\'t go that low, but we can offer it to you for %counter_price%. You can buy "%product_title%" for %counter_price% by clicking <a href="%add_to_cart_url%">this link</a>.', 'price-offerings-for-woocommerce' ) . PHP_EOL . PHP_EOL . // phpcs:ignore WordPress.WP.I18n.MissingTranslatorsComment, WordPress.WP.I18n.UnorderedPlaceholdersText
 				$signature,
 
+		);
+	}
+
+	/**
+	 * get_default_reminder_options.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	static function get_default_reminder_options() {
+		return array(
+			'subject' => '[{site_title}]: ' . __( 'Your offer ends soon', 'price-offerings-for-woocommerce' ),
+			'heading' => __( 'Your offer ends soon', 'price-offerings-for-woocommerce' ),
+			'content' => __( 'Hi, %customer_name%,', 'price-offerings-for-woocommerce' ) . PHP_EOL . PHP_EOL . // phpcs:ignore WordPress.WP.I18n.MissingTranslatorsComment
+				__( 'You can buy "%product_title%" for %accepted_price% until %valid_until%. <a href="%add_to_cart_url%">Add it to your cart</a>.', 'price-offerings-for-woocommerce' ) . PHP_EOL . PHP_EOL . // phpcs:ignore WordPress.WP.I18n.MissingTranslatorsComment, WordPress.WP.I18n.UnorderedPlaceholdersText
+				__( 'Regards,', 'price-offerings-for-woocommerce' ) . PHP_EOL .
+				/* Translators: %s: Site title. */
+				sprintf( __( 'All at %s', 'price-offerings-for-woocommerce' ), '{site_title}' ) . PHP_EOL .
+				'{site_url}',
 		);
 	}
 
@@ -772,7 +871,7 @@ class Alg_WC_PO_Core {
 	/**
 	 * get_product_offers.
 	 *
-	 * @version 2.0.0
+	 * @version 3.6.0
 	 * @since   2.0.0
 	 *
 	 * @todo    (dev) `meta_query`: replace with `meta_key` and `meta_value`?
@@ -780,14 +879,23 @@ class Alg_WC_PO_Core {
 	static function get_product_offers( $product_id = false ) {
 		$offers = array();
 
+		// Include offers for variations
+		$product_id  = ( $product_id ? $product_id : get_the_ID() );
+		$product     = wc_get_product( $product_id );
+		$product_ids = array_merge(
+			array( $product_id ),
+			( $product && $product->is_type( 'variable' ) ? $product->get_children() : array() )
+		);
+
 		$query_args = array(
 			'post_type'      => 'alg_wc_price_offer',
 			'posts_per_page' => -1,
 			'fields'         => 'ids',
 			'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 				array(
-					'key'   => 'product_id',
-					'value' => ( $product_id ? $product_id : get_the_ID() ),
+					'key'     => 'product_id',
+					'value'   => $product_ids,
+					'compare' => 'IN',
 				),
 			),
 		);
@@ -795,7 +903,8 @@ class Alg_WC_PO_Core {
 		$query = new WP_Query( $query_args );
 		if ( $query->have_posts() ) {
 			foreach ( $query->posts as $offer_id ) {
-				if ( ( $offer = new Alg_WC_Price_Offer( $offer_id ) ) ) {
+				$offer = new Alg_WC_Price_Offer( $offer_id );
+				if ( $offer->exists() ) {
 					$offers[ $offer_id ] = $offer;
 				}
 			}

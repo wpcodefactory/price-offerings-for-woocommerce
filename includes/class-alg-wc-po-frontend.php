@@ -2,7 +2,7 @@
 /**
  * Price Offers for WooCommerce - Frontend Class
  *
- * @version 3.5.1
+ * @version 3.6.0
  * @since   1.0.0
  *
  * @author  WPFactory
@@ -17,7 +17,7 @@ class Alg_WC_PO_Frontend {
 	/**
 	 * Constructor.
 	 *
-	 * @version 3.5.0
+	 * @version 3.6.0
 	 * @since   1.0.0
 	 *
 	 * @todo    (feature) AJAX form
@@ -39,6 +39,9 @@ class Alg_WC_PO_Frontend {
 
 		// Button shortcode
 		add_shortcode( 'alg_wc_price_offers_button', array( $this, 'button_shortcode' ) );
+
+		// Form shortcode: the form in the page, without a popup
+		add_shortcode( 'alg_wc_price_offers_form', array( $this, 'form_shortcode' ) );
 
 		// Frontend loaded
 		do_action( 'alg_wc_price_offerings_frontend_loaded', $this );
@@ -125,6 +128,37 @@ class Alg_WC_PO_Frontend {
 		$allowed_html['button']['alg_wc_price_offerings_data'] = true;
 
 		return wp_kses( $button, $allowed_html );
+	}
+
+	/**
+	 * form_shortcode.
+	 *
+	 * E.g.: `[alg_wc_price_offers_form]` or `[alg_wc_price_offers_form product_id="123"]`
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function form_shortcode( $atts, $content = '' ) {
+		static $number = 0;
+
+		$atts       = shortcode_atts( array( 'product_id' => 0 ), $atts, 'alg_wc_price_offers_form' );
+		$product_id = ( (int) $atts['product_id'] ? (int) $atts['product_id'] : get_the_ID() );
+
+		if (
+			! wc_get_product( $product_id ) ||
+			! $this->is_offer_allowed( $product_id ) ||
+			! apply_filters( 'alg_wc_po_show_offer_price_button', true, $product_id )
+		) {
+			return '';
+		}
+
+		$number++;
+		ob_start();
+		$this->output_form( array(
+			'suffix' => '-' . $number,
+			'data'   => $this->get_data_array( $product_id ),
+		) );
+		return ob_get_clean();
 	}
 
 	/**
@@ -304,10 +338,10 @@ class Alg_WC_PO_Frontend {
 	}
 
 	/**
-	 * add_offer_price_form.
+	 * get_form_options.
 	 *
-	 * @version 3.5.1
-	 * @since   1.0.0
+	 * @version 3.6.0
+	 * @since   3.6.0
 	 *
 	 * @todo    (dev) `recaptcha`: remove `wrapper`?
 	 * @todo    (dev) code refactoring: fields (quantity, customer_email, customer_name, etc.): add `Alg_WC_PO_Fields` class?
@@ -319,7 +353,7 @@ class Alg_WC_PO_Frontend {
 	 * @todo    (dev) logged user - check `nickname` and `billing_email`
 	 * @todo    (dev) better required asterix default
 	 */
-	function add_offer_price_form() {
+	function get_form_options() {
 
 		// Form options
 		$form_options = get_option( 'alg_wc_price_offerings_form', array() );
@@ -348,14 +382,26 @@ class Alg_WC_PO_Frontend {
 		// Form options: Required fields
 		$form_options['required_fields'] = array_merge( array( 'price', 'customer_email' ), $form_options['required_fields'] );
 
+		return $form_options;
+
+	}
+
+	/**
+	 * get_form_fields.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function get_form_fields() {
+
+		$form_options = $this->get_form_options();
+
 		// Prepare logged user data
 		$customer_name  = '';
 		$customer_phone = '';
 		$customer_email = '';
-		$customer_id    = 0;
 		if ( is_user_logged_in() ) {
 			$current_user = wp_get_current_user();
-			$customer_id  = $current_user->ID;
 			if ( '' != ( $meta = get_user_meta( $current_user->ID, 'nickname', true ) ) ) {
 				$customer_name = $meta;
 			}
@@ -386,7 +432,7 @@ class Alg_WC_PO_Frontend {
 				case 'price':
 					$data = array(
 						'type'        => 'number',
-						'label'       => '<span id="alg-wc-price-offerings-price-label"></span>',
+						'label'       => '<span id="alg-wc-price-offerings-price-label" class="alg-wc-price-offerings-price-label"></span>',
 					);
 					break;
 				case 'quantity':
@@ -454,9 +500,51 @@ class Alg_WC_PO_Frontend {
 				continue;
 			}
 
+			$fields[ $field ] = $data;
+
+		}
+
+		return $fields;
+
+	}
+
+	/**
+	 * get_form_fields_html.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 *
+	 * @param   string $suffix    Added to the IDs: a page can have more than one form.
+	 * @param   array  $form_data Data of the product, for the form in the page.
+	 */
+	function get_form_fields_html( $suffix = '', $form_data = array() ) {
+
+		$form_options = $this->get_form_options();
+		$fields       = array();
+		foreach ( $this->get_form_fields() as $field => $data ) {
+
+			$id = $data['id'] . $suffix;
+
+			// Form in the page
+			if ( ! empty( $form_data ) ) {
+				if ( 'price' === $field ) {
+					$data['label'] = $form_data['price_label'];
+					$data['step']  = $form_data['price_step'];
+					$data['min']   = $form_data['min_price'];
+					if ( ! empty( $form_data['max_price'] ) ) {
+						$data['max'] = $form_data['max_price'];
+					}
+					if ( ! empty( $form_data['default_price'] ) ) {
+						$data['value'] = $form_data['default_price'];
+					}
+				} elseif ( 'quantity' === $field && ! empty( $form_data['default_quantity'] ) ) {
+					$data['value'] = $form_data['default_quantity'];
+				}
+			}
+
 			// Field label
 			$label = ( $data['is_label'] ?
-				'<label for="' . $data['id'] . '">' .
+				'<label for="' . $id . '">' .
 					$data['label'] . ( $data['is_required'] ? $form_options['required_html'] : '' ) .
 				'</label>' . $data['glue'] :
 				''
@@ -471,7 +559,7 @@ class Alg_WC_PO_Frontend {
 				case 'textarea':
 					$input = '<textarea' .
 						( $data['is_required'] ? ' required' : '' ) .
-						' id="' . $data['id'] . '"' .
+						' id="' . $id . '"' .
 						' name="' . $data['id'] . '">' .
 							$data['value'] .
 					'</textarea>';
@@ -480,11 +568,14 @@ class Alg_WC_PO_Frontend {
 					$input = '<input' .
 						' type="' . $data['type'] . '"' .
 						( $data['is_required'] ? ' required' : '' ) .
-						' id="' . $data['id'] . '"' .
+						' id="' . $id . '"' .
 						' name="' . $data['id'] . '"' .
-						( isset( $data['min'] ) ? ' min="' . $data['min'] . '"' : '' ) .
+						( 'submit' === $data['type'] ? ' class="alg-wc-price-offerings-submit"' : '' ) .
+						( isset( $data['step'] ) ? ' step="' . esc_attr( $data['step'] ) . '"' : '' ) .
+						( isset( $data['min'] ) ? ' min="' . esc_attr( $data['min'] ) . '"' : '' ) .
+						( isset( $data['max'] ) ? ' max="' . esc_attr( $data['max'] ) . '"' : '' ) .
 						( isset( $data['style'] ) ? ' style="' . $data['style'] . '"' : '' ) .
-						( '' !== $data['value'] ? ' value="' . $data['value'] . '"' : '' ) .
+						( '' !== $data['value'] ? ' value="' . esc_attr( $data['value'] ) . '"' : '' ) .
 					'>';
 			}
 
@@ -493,27 +584,70 @@ class Alg_WC_PO_Frontend {
 
 		}
 
-		// Final form
+		return implode( '', $fields );
+
+	}
+
+	/**
+	 * add_offer_price_form.
+	 *
+	 * The popup.
+	 *
+	 * @version 3.6.0
+	 * @since   1.0.0
+	 */
+	function add_offer_price_form() {
+		$this->output_form();
+	}
+
+	/**
+	 * output_form.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 *
+	 * @param   array $args Empty for the popup. For the form in the page: `suffix` for the IDs and `data` of the product.
+	 */
+	function output_form( $args = array() ) {
+		$form_options = $this->get_form_options();
+		$suffix       = ( $args['suffix'] ?? '' );
+		$data         = ( $args['data'] ?? array() );
+		$is_popup     = empty( $data );
+		if ( $is_popup ) {
+			?>
+		<div id="alg-wc-price-offerings-modal" class="alg-wc-price-offerings-modal" role="dialog" aria-modal="true" aria-labelledby="alg-wc-price-offerings-form-header">
+			<?php
+		} else {
+			?>
+		<div class="alg-wc-price-offerings-inline">
+			<?php
+		}
 		?>
-		<div id="alg-wc-price-offerings-modal" class="alg-wc-price-offerings-modal">
 			<div class="alg-wc-price-offerings-modal-content">
 				<div class="alg-wc-price-offerings-modal-header">
-					<span class="alg-wc-price-offerings-form-close">&times;</span><div id="alg-wc-price-offerings-form-header"></div>
+					<?php if ( $is_popup ) : ?>
+						<button type="button" class="alg-wc-price-offerings-form-close" aria-label="<?php esc_attr_e( 'Close', 'price-offerings-for-woocommerce' ); ?>">&times;</button><div id="alg-wc-price-offerings-form-header"></div>
+					<?php else : ?>
+						<div><?php echo wp_kses_post( $data['form_header'] ); ?></div>
+					<?php endif; ?>
 				</div>
 				<div class="alg-wc-price-offerings-modal-body">
-					<form method="post" id="alg-wc-price-offerings-form">
+					<form method="post" id="alg-wc-price-offerings-form<?php echo esc_attr( $suffix ); ?>" class="alg-wc-price-offerings-form">
 						<?php
 						echo wp_kses(
-							implode( '', $fields ),
+							$this->get_form_fields_html( $suffix, $data ),
 							$this->get_field_allowed_html()
 						);
 						?>
-						<input type="hidden" id="alg-wc-price-offerings-product-id" name="alg-wc-price-offerings-product-id">
-						<input type="hidden" name="alg-wc-price-offerings-customer-id" value="<?php echo (int) $customer_id; ?>">
+						<input type="hidden" id="alg-wc-price-offerings-product-id<?php echo esc_attr( $suffix ); ?>" name="alg-wc-price-offerings-product-id"<?php echo ( $is_popup ? '' : ' value="' . (int) $data['product_id'] . '"' ); ?>>
+						<input type="hidden" name="alg-wc-price-offerings-variation-id" value="">
+						<input type="hidden" name="alg-wc-price-offerings-variation-data" value="">
+						<input type="hidden" name="alg-wc-price-offerings-customer-id" value="<?php echo (int) get_current_user_id(); ?>">
 						<?php
-						wp_nonce_field(
-							'alg_wc_price_offerings_submit_offer',
-							'alg-wc-price-offerings-nonce'
+						echo str_replace( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+							'id="alg-wc-price-offerings-nonce"',
+							'id="alg-wc-price-offerings-nonce' . esc_attr( $suffix ) . '"',
+							wp_nonce_field( 'alg_wc_price_offerings_submit_offer', 'alg-wc-price-offerings-nonce', true, false )
 						);
 						?>
 					</form>
@@ -538,7 +672,7 @@ class Alg_WC_PO_Frontend {
 	/**
 	 * get_field_allowed_html.
 	 *
-	 * @version 3.5.0
+	 * @version 3.6.0
 	 * @since   3.5.0
 	 */
 	function get_field_allowed_html() {
@@ -554,6 +688,7 @@ class Alg_WC_PO_Frontend {
 				'checked'  => true,
 				'min'      => true,
 				'max'      => true,
+				'step'     => true,
 				'disabled' => true,
 				'readonly' => true,
 			),
@@ -612,12 +747,48 @@ class Alg_WC_PO_Frontend {
 	}
 
 	/**
+	 * is_offer_allowed.
+	 *
+	 * Same rules as for the button. Used by the shop when it receives an offer.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function is_offer_allowed( $product_id ) {
+		return apply_filters(
+			'alg_wc_po_is_offer_allowed',
+			(
+				$this->is_offer_price_enabled_for_product( $product_id ) &&
+				! $this->is_offer_price_excluded_for_product( $product_id ) &&
+				$this->is_offer_price_visible_for_user()
+			),
+			$product_id
+		);
+	}
+
+	/**
+	 * is_offer_price_visible_for_user.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function is_offer_price_visible_for_user() {
+		return (
+			'logged_in' !== get_option( 'alg_wc_po_offer_price_button_user_visibility', 'all' ) ||
+			is_user_logged_in()
+		);
+	}
+
+	/**
 	 * get_data_array.
 	 *
-	 * @version 2.5.0
+	 * @version 3.6.0
 	 * @since   1.0.0
+	 *
+	 * @param   int        $product_id Product (or variation) of the button.
+	 * @param   WC_Product $product    Product (or variation) of the offer. By default it is the product of the button.
 	 */
-	function get_data_array( $product_id ) {
+	function get_data_array( $product_id, $product = false ) {
 
 		$form_options = get_option( 'alg_wc_price_offerings_form', array() );
 		$form_options = array_merge( array(
@@ -645,7 +816,7 @@ class Alg_WC_PO_Frontend {
 		$default_price    = ( ! $is_pp || '' === ( $pp = get_post_meta( $product_id, '_alg_wc_price_offerings_default_price',    true ) ) ? $form_options['price_default']    : $pp );
 		$default_quantity = ( ! $is_pp || '' === ( $pp = get_post_meta( $product_id, '_alg_wc_price_offerings_default_quantity', true ) ) ? $form_options['quantity_default'] : $pp );
 
-		return array(
+		return apply_filters( 'alg_wc_po_data_array', array(
 			'price_step'       => $price_step,
 			'min_price'        => $price_min,
 			'max_price'        => $max_price,
@@ -654,14 +825,14 @@ class Alg_WC_PO_Frontend {
 			'price_label'      => str_replace( '%currency_symbol%', get_woocommerce_currency_symbol(), $form_options['price_label'] ),
 			'form_header'      => str_replace( '%product_title%', get_the_title( $product_id ), $form_options['header_template'] ),
 			'product_id'       => $product_id,
-		);
+		), $product_id, ( $product ? $product : wc_get_product( $product_id ) ) );
 
 	}
 
 	/**
 	 * add_offer_price_button.
 	 *
-	 * @version 3.5.0
+	 * @version 3.6.0
 	 * @since   1.0.0
 	 */
 	function add_offer_price_button() {
@@ -679,10 +850,7 @@ class Alg_WC_PO_Frontend {
 		}
 
 		// Check if we are showing the button for the logged-in users only
-		if (
-			'logged_in' === get_option( 'alg_wc_po_offer_price_button_user_visibility', 'all' ) &&
-			! is_user_logged_in()
-		) {
+		if ( ! $this->is_offer_price_visible_for_user() ) {
 			return;
 		}
 

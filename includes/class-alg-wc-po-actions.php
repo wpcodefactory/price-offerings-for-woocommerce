@@ -2,7 +2,7 @@
 /**
  * Price Offers for WooCommerce - Actions
  *
- * @version 3.5.1
+ * @version 3.6.0
  * @since   2.0.0
  *
  * @author  WPFactory
@@ -17,7 +17,7 @@ class Alg_WC_PO_Actions {
 	/**
 	 * Constructor.
 	 *
-	 * @version 3.4.0
+	 * @version 3.6.0
 	 * @since   2.0.0
 	 */
 	function __construct() {
@@ -29,6 +29,11 @@ class Alg_WC_PO_Actions {
 		add_filter( 'woocommerce_cart_item_is_purchasable', array( $this, 'force_cart_item_is_purchasable' ), PHP_INT_MAX, 3 );
 		add_filter( 'woocommerce_cart_item_quantity', array( $this, 'cart_item_quantity' ), PHP_INT_MAX, 3 );
 
+		// Cart and checkout blocks
+		add_filter( 'woocommerce_store_api_product_quantity_minimum', array( $this, 'store_api_quantity' ), PHP_INT_MAX, 3 );
+		add_filter( 'woocommerce_store_api_product_quantity_maximum', array( $this, 'store_api_quantity' ), PHP_INT_MAX, 3 );
+		add_filter( 'woocommerce_store_api_product_quantity_editable', array( $this, 'store_api_quantity_editable' ), PHP_INT_MAX, 3 );
+
 		// Order item meta
 		add_action( 'woocommerce_checkout_create_order_line_item', array( $this, 'add_offer_id_to_order_item_meta' ), 10, 3 );
 		add_filter( 'woocommerce_order_item_display_meta_key', array( $this, 'order_item_meta_display' ), 10, 2 );
@@ -38,6 +43,7 @@ class Alg_WC_PO_Actions {
 		foreach ( $hooks as $hook ) {
 			if ( 'woocommerce_checkout_order_processed' === $hook ) {
 				add_action( $hook, array( $this, 'complete_offer_from_cart' ), PHP_INT_MAX, 3 );
+				add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'complete_offer_from_order' ), PHP_INT_MAX ); // The checkout block.
 			} else {
 				add_action( $hook, array( $this, 'complete_offer_from_order' ), PHP_INT_MAX );
 			}
@@ -51,6 +57,7 @@ class Alg_WC_PO_Actions {
 
 		// "Create offer" action
 		add_action( 'init', array( $this, 'offer_price' ) );
+		add_action( 'template_redirect', array( $this, 'no_cache' ) );
 
 	}
 
@@ -99,33 +106,136 @@ class Alg_WC_PO_Actions {
 	/**
 	 * apply_product_price.
 	 *
-	 * @version 2.0.0
-	 * @since   2.0.0
+	 * Offers that are no longer valid leave the cart: they must never be sold at the normal price or for free without a word.
 	 *
-	 * @todo    (dev) test `quantity > 1` + `set_sold_individually()`?
-	 * @todo    (feature) fixed quantity: `$cart_object->set_quantity( $item_key, X, false );`?
+	 * @version 3.6.0
+	 * @since   2.0.0
 	 */
 	function apply_product_price( $cart_object ) {
 		foreach ( $cart_object->get_cart() as $item_key => $item ) {
-			if ( isset(
+			if ( ! isset(
 				$item['alg_wc_price_offer'],
 				$item['alg_wc_price_offer_id'] )
 			) {
-				if (
-					( $offer = new Alg_WC_Price_Offer( $item['alg_wc_price_offer_id'] ) ) &&
-					$offer->is_valid()
-				) {
-					$item['data']->set_price( $item[ 'alg_wc_price_offer' ] );
-					$item['data']->set_sold_individually( true );
-				}
+				continue;
 			}
+
+			$offer = new Alg_WC_Price_Offer( $item['alg_wc_price_offer_id'] );
+
+			// Remove
+			if ( ! $offer->is_valid_for_cart() ) {
+				unset( $cart_object->cart_contents[ $item_key ] );
+				$this->add_notice( sprintf(
+					/* Translators: %s: Product title. */
+					__( 'The offer for "%s" is no longer valid, so it was removed from your cart.', 'price-offerings-for-woocommerce' ),
+					$item['data']->get_name()
+				) );
+				continue;
+			}
+
+			// New price
+			$price          = $item['alg_wc_price_offer'];
+			$accepted_price = $offer->get_accepted_price();
+			if (
+				is_numeric( $accepted_price ) &&
+				(float) $accepted_price !== (float) ( $item['alg_wc_po_accepted_price'] ?? $price )
+			) {
+				$price = $accepted_price;
+				$cart_object->cart_contents[ $item_key ]['alg_wc_price_offer']       = $price;
+				$cart_object->cart_contents[ $item_key ]['alg_wc_po_accepted_price'] = $price;
+				$this->add_notice( sprintf(
+					/* Translators: %s: Product title. */
+					__( 'The shop sent you a new price for "%s". Your cart was updated.', 'price-offerings-for-woocommerce' ),
+					$item['data']->get_name()
+				) );
+			}
+			$item['data']->set_price( $price );
+
+			// Quantity
+			$quantity = $this->get_cart_item_quantity( $offer, $item['data'] );
+			if ( 1 === $quantity ) {
+				$item['data']->set_sold_individually( true );
+			}
+			if ( (float) $quantity !== (float) $item['quantity'] ) {
+				$cart_object->cart_contents[ $item_key ]['quantity'] = $quantity;
+			}
+
+		}
+	}
+
+	/**
+	 * get_cart_item_quantity.
+	 *
+	 * An offer is always sold in the quantity of the offer.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function get_cart_item_quantity( $offer, $product ) {
+		return ( $product->is_sold_individually() ? 1 : max( (int) $offer->get_quantity(), 1 ) );
+	}
+
+	/**
+	 * store_api_quantity.
+	 *
+	 * The cart and checkout blocks: fixed quantity.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function store_api_quantity( $value, $product, $cart_item = null ) {
+		return ( isset( $cart_item['alg_wc_price_offer'], $cart_item['alg_wc_price_offer_id'], $cart_item['quantity'] ) ? $cart_item['quantity'] : $value );
+	}
+
+	/**
+	 * store_api_quantity_editable.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function store_api_quantity_editable( $value, $product, $cart_item = null ) {
+		return ( isset( $cart_item['alg_wc_price_offer'], $cart_item['alg_wc_price_offer_id'] ) ? false : $value );
+	}
+
+	/**
+	 * add_notice.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function add_notice( $message, $type = 'error' ) {
+		if ( ! function_exists( 'wc_add_notice' ) || ! WC()->session ) {
+			return;
+		}
+		if ( ! wc_has_notice( $message, $type ) ) {
+			wc_add_notice( $message, $type );
+		}
+		$this->keep_session();
+	}
+
+	/**
+	 * keep_session.
+	 *
+	 * Guests need the session cookie, or the notice is lost after a redirect.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function keep_session() {
+		if (
+			! headers_sent() &&
+			WC()->session &&
+			is_callable( array( WC()->session, 'has_session' ) ) &&
+			! WC()->session->has_session()
+		) {
+			WC()->session->set_customer_session_cookie( true );
 		}
 	}
 
 	/**
 	 * uncomplete_offer.
 	 *
-	 * @version 2.7.0
+	 * @version 3.6.0
 	 * @since   2.7.0
 	 *
 	 * @todo    (feature) add more hooks?
@@ -137,13 +247,19 @@ class Alg_WC_PO_Actions {
 			is_array( $offer_ids )
 		) {
 			foreach ( $offer_ids as $offer_id ) {
-				if (
-					( $offer = new Alg_WC_Price_Offer( $offer_id ) ) &&
-					'alg_wc_po_complete' === $offer->get_status()
-				) {
-					$offer->update_status( 'alg_wc_po_accept',
-						esc_html__( 'Reason: order cancelled.', 'price-offerings-for-woocommerce' ) );
+				$offer = new Alg_WC_Price_Offer( $offer_id );
+				if ( 'alg_wc_po_complete' !== $offer->get_status() ) {
+					continue;
 				}
+				if (
+					( $offer_order_id = (int) $offer->get( 'order_id' ) ) &&
+					$offer_order_id !== (int) $order->get_id()
+				) {
+					// The shopper bought it with another order
+					continue;
+				}
+				$offer->update_status( 'alg_wc_po_accept',
+					esc_html__( 'Reason: order cancelled.', 'price-offerings-for-woocommerce' ) );
 			}
 		}
 	}
@@ -151,11 +267,12 @@ class Alg_WC_PO_Actions {
 	/**
 	 * complete_offer_from_order.
 	 *
-	 * @version 3.4.0
+	 * @version 3.6.0
 	 * @since   3.4.0
 	 *
+	 * @param   int|WC_Order $order_id Order ID or order object.
+	 *
 	 * @todo    (feature) add more hooks?
-	 * @todo    (dev) `update_status`: check for `'alg_wc_po_complete' !== $offer->get_status()` before updating the status?
 	 * @todo    (dev) `$offer->delete_token()`?
 	 */
 	function complete_offer_from_order( $order_id ) {
@@ -164,8 +281,8 @@ class Alg_WC_PO_Actions {
 			foreach ( $order->get_items() as $item_key => $item ) {
 				if ( $item->get_meta( '_alg_wc_price_offer_id' ) ) {
 					$offer_id = wc_clean( $item->get_meta( '_alg_wc_price_offer_id' ) );
-					if ( ( $offer = new Alg_WC_Price_Offer( $offer_id ) ) ) {
-						$offer->update_status( 'alg_wc_po_complete' );
+					$offer    = new Alg_WC_Price_Offer( $offer_id );
+					if ( $offer->complete( $order->get_id() ) ) {
 						$offer_ids[] = $offer_id;
 					}
 				}
@@ -183,12 +300,11 @@ class Alg_WC_PO_Actions {
 	/**
 	 * complete_offer_from_cart.
 	 *
-	 * @version 3.4.0
+	 * @version 3.6.0
 	 * @since   2.0.0
 	 *
 	 * @todo    (feature) admin order meta box: "Related offers" (use `$order->get_meta( '_alg_wc_price_offer_ids' )`)
 	 * @todo    (feature) add more hooks?
-	 * @todo    (dev) `update_status`: check for `'alg_wc_po_complete' !== $offer->get_status()` before updating the status?
 	 * @todo    (dev) `$offer->delete_token()`?
 	 */
 	function complete_offer_from_cart( $order_id, $posted_data, $order ) {
@@ -196,8 +312,8 @@ class Alg_WC_PO_Actions {
 		foreach ( WC()->cart->get_cart() as $item_key => $item ) {
 			if ( isset( $item['alg_wc_price_offer_id'] ) ) {
 				$offer_id = wc_clean( $item['alg_wc_price_offer_id'] );
-				if ( ( $offer = new Alg_WC_Price_Offer( $offer_id ) ) ) {
-					$offer->update_status( 'alg_wc_po_complete' );
+				$offer    = new Alg_WC_Price_Offer( $offer_id );
+				if ( $offer->complete( $order_id ) ) {
 					$offer_ids[] = $offer_id;
 				}
 			}
@@ -211,63 +327,82 @@ class Alg_WC_PO_Actions {
 	/**
 	 * add_to_cart.
 	 *
-	 * @version 3.3.3
+	 * @version 3.6.0
 	 * @since   2.0.0
 	 *
 	 * @todo    (dev) better (and maybe customizable) notices
 	 */
 	function add_to_cart() {
 		if (
-			! empty( $_GET['alg_wc_price_offer_id'] ) && // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			! empty( $_GET['alg_wc_price_offer_token'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			empty( $_GET['alg_wc_price_offer_id'] ) || // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			empty( $_GET['alg_wc_price_offer_token'] ) || // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			! is_string( $_GET['alg_wc_price_offer_id'] ) || // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			! is_string( $_GET['alg_wc_price_offer_token'] ) || // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			! WC()->cart
 		) {
+			return;
+		}
 
-			$offer_id    = sanitize_text_field( wp_unslash( $_GET['alg_wc_price_offer_id'] ) );    // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			$offer_token = sanitize_text_field( wp_unslash( $_GET['alg_wc_price_offer_token'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$offer_id    = sanitize_text_field( wp_unslash( $_GET['alg_wc_price_offer_id'] ) );    // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$offer_token = sanitize_text_field( wp_unslash( $_GET['alg_wc_price_offer_token'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
-			if (
-				( $offer = new Alg_WC_Price_Offer( $offer_id ) ) &&
-				$offer_token === $offer->get_token() &&
-				$offer->is_valid()
-			) {
+		$offer      = new Alg_WC_Price_Offer( $offer_id );
+		$is_owner   = ( $offer->exists() && is_string( $offer->get_token() ) && hash_equals( $offer->get_token(), $offer_token ) );
+		$product_id = ( $is_owner ? $offer->get_product_id() : 0 );
+		$product    = ( $product_id ? wc_get_product( $product_id ) : false );
 
-				$product_id = $offer->get_product_id();
-				$product    = wc_get_product( $product_id );
+		// Not valid
+		if ( ! $is_owner || ! $offer->is_valid() || ! $product ) {
+			$message = ( $is_owner && $offer->is_valid() ?
+				esc_html__( 'Product not found.', 'price-offerings-for-woocommerce' ) :
+				esc_html__( 'The link is no longer valid.', 'price-offerings-for-woocommerce' )
+			);
+			$this->add_notice( apply_filters( 'alg_wc_po_invalid_link_message', $message, $offer, $is_owner ) );
+			wp_safe_redirect( $product && $product->is_visible() ? $product->get_permalink() : wc_get_cart_url() );
+			exit;
+		}
 
-				if ( $product ) {
-
-					$cart_item_data = array( 'alg_wc_price_offer' => $offer->get_accepted_price(), 'alg_wc_price_offer_id' => $offer_id );
-					$cart_item_id   = ( 'variation' === $product->get_type() ?
-						WC()->cart->generate_cart_id( $product->get_parent_id(), $product_id, $product->get_variation_attributes(), $cart_item_data ) :
-						WC()->cart->generate_cart_id( $product_id,               0,           array(),                              $cart_item_data )
-					);
-
-					if ( ! WC()->cart->find_product_in_cart( $cart_item_id ) ) {
-
-						add_filter( 'woocommerce_is_purchasable',              array( $this, 'product_is_purchasable' ), PHP_INT_MAX, 2 );
-						add_filter( 'woocommerce_variation_is_purchasable',    array( $this, 'product_is_purchasable' ), PHP_INT_MAX, 2 );
-
-						WC()->cart->add_to_cart( $product_id, max( $offer->get_quantity(), 1 ), 0, array(), $cart_item_data );
-
-						remove_filter( 'woocommerce_is_purchasable',           array( $this, 'product_is_purchasable' ), PHP_INT_MAX );
-						remove_filter( 'woocommerce_variation_is_purchasable', array( $this, 'product_is_purchasable' ), PHP_INT_MAX );
-
-					} else {
-						wc_add_notice( esc_html__( 'Product is already in the cart.', 'price-offerings-for-woocommerce' ), 'error' );
-					}
-
-					wp_safe_redirect( wc_get_cart_url() );
-					exit;
-
+		// The same offer is in the cart already
+		$in_cart = false;
+		foreach ( WC()->cart->get_cart() as $item_key => $item ) {
+			if ( isset( $item['alg_wc_price_offer_id'] ) && (int) $offer_id === (int) $item['alg_wc_price_offer_id'] ) {
+				if ( ! $in_cart && (float) $offer->get_accepted_price() === (float) ( $item['alg_wc_po_accepted_price'] ?? $item['alg_wc_price_offer'] ) ) {
+					$in_cart = true;
 				} else {
-					wc_add_notice( esc_html__( 'Product not found.', 'price-offerings-for-woocommerce' ), 'error' );
+					WC()->cart->remove_cart_item( $item_key );
 				}
-
-			} else {
-				wc_add_notice( esc_html__( 'The link is no longer valid.', 'price-offerings-for-woocommerce' ), 'error' );
 			}
+		}
+
+		if ( $in_cart ) {
+			$this->add_notice( esc_html__( 'Product is already in the cart.', 'price-offerings-for-woocommerce' ) );
+		} else {
+
+			$cart_item_data = array(
+				'alg_wc_price_offer'       => $offer->get_accepted_price(),
+				'alg_wc_price_offer_id'    => $offer_id,
+				'alg_wc_po_accepted_price' => $offer->get_accepted_price(),
+			);
+
+			add_filter( 'woocommerce_is_purchasable',              array( $this, 'product_is_purchasable' ), PHP_INT_MAX, 2 );
+			add_filter( 'woocommerce_variation_is_purchasable',    array( $this, 'product_is_purchasable' ), PHP_INT_MAX, 2 );
+
+			WC()->cart->add_to_cart(
+				$product_id,
+				$this->get_cart_item_quantity( $offer, $product ),
+				0,
+				( is_array( $offer->get( 'variation' ) ) ? $offer->get( 'variation' ) : array() ),
+				$cart_item_data
+			);
+
+			remove_filter( 'woocommerce_is_purchasable',           array( $this, 'product_is_purchasable' ), PHP_INT_MAX );
+			remove_filter( 'woocommerce_variation_is_purchasable', array( $this, 'product_is_purchasable' ), PHP_INT_MAX );
 
 		}
+
+		$this->keep_session();
+		wp_safe_redirect( 'checkout' === get_option( 'alg_wc_po_link_target', 'cart' ) && ! WC()->cart->is_empty() && ! wc_notice_count( 'error' ) ? wc_get_checkout_url() : wc_get_cart_url() );
+		exit;
 	}
 
 	/**
@@ -324,9 +459,91 @@ class Alg_WC_PO_Actions {
 	}
 
 	/**
+	 * check_offer.
+	 *
+	 * The shop checks the offer itself: the limits in the browser are easy to skip.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 *
+	 * @param   WC_Product $product    Product (or variation) of the offer.
+	 * @param   int        $product_id Product (or variation) of the button.
+	 *
+	 * @return  true|string Error message.
+	 */
+	function check_offer( $product, $product_id ) {
+		$frontend = alg_wc_po()->core->frontend;
+
+		// Product, user
+		if ( ! $frontend->is_offer_allowed( $product_id ) ) {
+			return __( 'Sorry, you cannot make an offer for this product.', 'price-offerings-for-woocommerce' );
+		}
+
+		// Fields. A field that was removed from the form is not checked.
+		$fields = $frontend->get_form_fields();
+		$posted = array();
+		foreach ( $fields as $field => $data ) {
+			$key = 'alg-wc-price-offerings-' . ( 'customer_message' === $field ? 'message' : str_replace( '_', '-', $field ) );
+			if ( ( $data['id'] ?? '' ) !== $key || in_array( $field, array( 'recaptcha', 'button', 'customer_copy' ), true ) ) {
+				continue;
+			}
+			$posted[ $field ] = ( isset( $_POST[ $key ] ) && is_string( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			if ( '' === $posted[ $field ] && ! empty( $data['is_required'] ) ) {
+				return __( 'Please fill in all required fields.', 'price-offerings-for-woocommerce' );
+			}
+		}
+
+		// Email
+		if ( isset( $posted['customer_email'] ) && '' !== $posted['customer_email'] && ! is_email( $posted['customer_email'] ) ) {
+			return __( 'Please enter a valid email address.', 'price-offerings-for-woocommerce' );
+		}
+
+		// Quantity
+		if ( isset( $posted['quantity'] ) && '' !== $posted['quantity'] && ( ! is_numeric( $posted['quantity'] ) || $posted['quantity'] <= 0 ) ) {
+			return __( 'Please enter a valid quantity.', 'price-offerings-for-woocommerce' );
+		}
+
+		// Price
+		if ( isset( $posted['price'] ) && '' !== $posted['price'] ) {
+			$price = $posted['price'];
+			if ( ! is_numeric( $price ) || $price < 0 ) {
+				return __( 'Please enter a valid price.', 'price-offerings-for-woocommerce' );
+			}
+			$limits = $frontend->get_data_array( $product_id, $product );
+			if ( is_numeric( $limits['min_price'] ) && $price < $limits['min_price'] ) {
+				return sprintf(
+					/* Translators: %s: Price. */
+					__( 'Your price is too low. Please offer at least %s.', 'price-offerings-for-woocommerce' ),
+					wp_strip_all_tags( wc_price( $limits['min_price'] ) )
+				);
+			}
+			if ( ! empty( $limits['max_price'] ) && is_numeric( $limits['max_price'] ) && $price > $limits['max_price'] ) {
+				return sprintf(
+					/* Translators: %s: Price. */
+					__( 'Your price is too high. Please offer %s or less.', 'price-offerings-for-woocommerce' ),
+					wp_strip_all_tags( wc_price( $limits['max_price'] ) )
+				);
+			}
+		}
+
+		// reCAPTCHA
+		if ( isset( $fields['recaptcha'] ) ) {
+			$response = ( isset( $_POST['g-recaptcha-response'] ) && is_string( $_POST['g-recaptcha-response'] ) ? sanitize_text_field( wp_unslash( $_POST['g-recaptcha-response'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			if ( ! alg_wc_po()->core->is_recaptcha_passed( $response ) ) {
+				$form_options = array_merge( array(
+					'recaptcha_error_msg' => __( 'reCAPTCHA check failed.', 'price-offerings-for-woocommerce' ),
+				), get_option( 'alg_wc_price_offerings_form', array() ) );
+				return $form_options['recaptcha_error_msg'];
+			}
+		}
+
+		return true;
+	}
+
+	/**
 	 * offer_price.
 	 *
-	 * @version 3.5.1
+	 * @version 3.6.0
 	 * @since   1.0.0
 	 *
 	 * @todo    (dev) start with "Create price offer"
@@ -334,7 +551,6 @@ class Alg_WC_PO_Actions {
 	 * @todo    (feature) optional *plain text* email and optional *no wrapping in WC email template*
 	 * @todo    (feature) separate *customer copy* email *template and subject*
 	 * @todo    (feature) `%product_title%` etc. in notice, subject, heading etc.
-	 * @todo    (dev) redirect (no notice though)
 	 * @todo    (dev) check if mail has really been sent
 	 * @todo    (dev) recheck "From" header
 	 */
@@ -364,6 +580,25 @@ class Alg_WC_PO_Actions {
 			$product_id = intval( $_POST['alg-wc-price-offerings-product-id'] );
 			$product    = wc_get_product( $product_id );
 			if ( ! is_a( $product, 'WC_Product' ) ) {
+				return;
+			}
+
+			// Chosen variation
+			$button_product_id = $product_id;
+			$variation_data    = array();
+			if ( ! empty( $_POST['alg-wc-price-offerings-variation-id'] ) && $product->is_type( 'variable' ) ) {
+				$variation = wc_get_product( intval( $_POST['alg-wc-price-offerings-variation-id'] ) );
+				if ( $variation && $variation->is_type( 'variation' ) && $product_id === (int) $variation->get_parent_id() ) {
+					$product        = $variation;
+					$product_id     = $variation->get_id();
+					$variation_data = $this->get_posted_variation( $variation );
+				}
+			}
+
+			// Check
+			$is_allowed = apply_filters( 'alg_wc_po_check_offer', $this->check_offer( $product, $button_product_id ), $product );
+			if ( true !== $is_allowed ) {
+				$this->add_notice( (string) $is_allowed );
 				return;
 			}
 
@@ -427,7 +662,7 @@ class Alg_WC_PO_Actions {
 				'product_sku'      => $product->get_sku(),
 				'product_url'      => $product->get_permalink(),
 				'currency_code'    => get_woocommerce_currency(),
-				'customer_id'      => sanitize_text_field( wp_unslash( $_POST['alg-wc-price-offerings-customer-id'] ) ),
+				'customer_id'      => get_current_user_id(),
 				'user_ip'          => ( isset( $_SERVER['REMOTE_ADDR'] )     ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) )     : '' ),
 				'user_agent'       => ( isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '' ),
 				'sent_to'          => $email_options['address'],
@@ -439,6 +674,9 @@ class Alg_WC_PO_Actions {
 				'customer_email'   => ( isset( $_POST['alg-wc-price-offerings-customer-email'] ) ? sanitize_text_field( wp_unslash( $_POST['alg-wc-price-offerings-customer-email'] ) ) : '' ),
 				'copy_to_customer' => ( isset( $_POST['alg-wc-price-offerings-customer-copy'] )  ? sanitize_text_field( wp_unslash( $_POST['alg-wc-price-offerings-customer-copy'] ) )  : 'no' ),
 			), $product );
+			if ( ! empty( $variation_data ) ) {
+				$price_offer['variation'] = $variation_data;
+			}
 
 			// Prevent duplicate offers
 			if (
@@ -461,13 +699,13 @@ class Alg_WC_PO_Actions {
 				'%product_url%'      => $price_offer['product_url'],
 				'%currency_code%'    => $price_offer['currency_code'],
 				'%offered_price%'    => wc_price( $price_offer['offered_price'], array( 'currency' => $price_offer['currency_code'] ) ),
-				'%quantity%'         => $price_offer['quantity'],
-				'%customer_message%' => $price_offer['customer_message'],
-				'%customer_name%'    => $price_offer['customer_name'],
-				'%customer_phone%'   => $price_offer['customer_phone'],
-				'%customer_email%'   => $price_offer['customer_email'],
+				'%quantity%'         => Alg_WC_Price_Offer::escape_shortcodes( $price_offer['quantity'] ),
+				'%customer_message%' => Alg_WC_Price_Offer::escape_shortcodes( $price_offer['customer_message'] ),
+				'%customer_name%'    => Alg_WC_Price_Offer::escape_shortcodes( $price_offer['customer_name'] ),
+				'%customer_phone%'   => Alg_WC_Price_Offer::escape_shortcodes( $price_offer['customer_phone'] ),
+				'%customer_email%'   => Alg_WC_Price_Offer::escape_shortcodes( $price_offer['customer_email'] ),
 				'%user_ip%'          => $price_offer['user_ip'],
-				'%user_agent%'       => $price_offer['user_agent'],
+				'%user_agent%'       => Alg_WC_Price_Offer::escape_shortcodes( $price_offer['user_agent'] ),
 			);
 			$email_content = str_replace( array_keys( $placeholders ), $placeholders, $email_options['template'] );
 
@@ -501,6 +739,46 @@ class Alg_WC_PO_Actions {
 			// Action
 			do_action( 'alg_wc_po_price_offer_created', $offer_id );
 
+			// Redirect, so that a page refresh does not send the offer again. The argument keeps cached pages out.
+			$this->keep_session();
+			$url = ( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '' );
+			if ( '' !== $url && ! headers_sent() && apply_filters( 'alg_wc_po_redirect_after_offer', ! ( defined( 'DOING_AJAX' ) && DOING_AJAX ), $offer_id ) ) {
+				wp_safe_redirect( add_query_arg( 'alg_wc_po_sent', '1', $url ) );
+				exit;
+			}
+
+		}
+	}
+
+	/**
+	 * get_posted_variation.
+	 *
+	 * Options that the shopper chose for a variation with "Any ..." attributes.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function get_posted_variation( $variation ) {
+		$posted = ( isset( $_POST['alg-wc-price-offerings-variation-data'] ) && is_string( $_POST['alg-wc-price-offerings-variation-data'] ) ? json_decode( wp_unslash( $_POST['alg-wc-price-offerings-variation-data'] ), true ) : array() ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$data   = array();
+		foreach ( $variation->get_variation_attributes() as $key => $value ) {
+			if ( '' === $value && isset( $posted[ $key ] ) && is_string( $posted[ $key ] ) ) {
+				$data[ $key ] = sanitize_text_field( $posted[ $key ] );
+			}
+		}
+		return $data;
+	}
+
+	/**
+	 * no_cache.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function no_cache() {
+		if ( isset( $_GET['alg_wc_po_sent'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			defined( 'DONOTCACHEPAGE' ) || define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound
+			nocache_headers();
 		}
 	}
 

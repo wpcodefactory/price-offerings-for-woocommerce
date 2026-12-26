@@ -2,7 +2,7 @@
 /**
  * Price Offers for WooCommerce - Admin Section Settings
  *
- * @version 2.9.4
+ * @version 3.6.0
  * @since   1.0.0
  *
  * @author  WPFactory
@@ -29,7 +29,7 @@ class Alg_WC_PO_Settings_Admin extends Alg_WC_PO_Settings_Section {
 	/**
 	 * get_settings.
 	 *
-	 * @version 2.9.4
+	 * @version 3.6.0
 	 * @since   1.0.0
 	 */
 	function get_settings() {
@@ -48,13 +48,13 @@ class Alg_WC_PO_Settings_Admin extends Alg_WC_PO_Settings_Section {
 				'default'  => 'yes',
 			),
 			array(
-				'desc'     => __( 'Meta box title', 'price-offerings-for-woocommerce' ),
+				'title'    => __( 'Meta box title', 'price-offerings-for-woocommerce' ),
 				'id'       => 'alg_wc_price_offerings_admin[meta_box_title]',
 				'type'     => 'text',
 				'default'  => __( 'Price offers', 'price-offerings-for-woocommerce' ),
 			),
 			array(
-				'desc'     => __( 'Meta box columns', 'price-offerings-for-woocommerce' ),
+				'title'    => __( 'Meta box columns', 'price-offerings-for-woocommerce' ),
 				'id'       => 'alg_wc_price_offerings_admin[meta_box_cols]',
 				'type'     => 'multiselect',
 				'class'    => 'chosen_select',

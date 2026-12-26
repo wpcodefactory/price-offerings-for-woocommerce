@@ -2,7 +2,7 @@
 /**
  * Price Offers for WooCommerce - Main Class
  *
- * @version 3.5.0
+ * @version 3.6.0
  * @since   1.0.0
  *
  * @author  WPFactory
@@ -65,7 +65,7 @@ final class Alg_WC_PO {
 	/**
 	 * Alg_WC_PO Constructor.
 	 *
-	 * @version 3.5.0
+	 * @version 3.6.0
 	 * @since   1.0.0
 	 *
 	 * @access  public
@@ -80,6 +80,9 @@ final class Alg_WC_PO {
 		// Load libs
 		if ( is_admin() ) {
 			require_once plugin_dir_path( ALG_WC_PO_FILE ) . 'vendor/autoload.php';
+		} else {
+			// The AI service checks the site address through a public REST route of the library
+			require_once plugin_dir_path( ALG_WC_PO_FILE ) . 'vendor/wpfactory/wpfactory-ai/wpfactory-ai.php';
 		}
 
 		// Declare compatibility with custom order tables for WooCommerce
@@ -103,7 +106,7 @@ final class Alg_WC_PO {
 	/**
 	 * wc_declare_compatibility.
 	 *
-	 * @version 3.4.2
+	 * @version 3.6.0
 	 * @since   2.2.0
 	 *
 	 * @see     https://developer.woocommerce.com/docs/features/high-performance-order-storage/recipe-book/
@@ -118,11 +121,13 @@ final class Alg_WC_PO {
 			array( ALG_WC_PO_FILE )
 		);
 		foreach ( $files as $file ) {
-			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility(
-				'custom_order_tables',
-				$file,
-				true
-			);
+			foreach ( array( 'custom_order_tables', 'cart_checkout_blocks' ) as $feature ) {
+				\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility(
+					$feature,
+					$file,
+					true
+				);
+			}
 		}
 	}
 

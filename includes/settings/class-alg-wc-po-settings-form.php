@@ -2,7 +2,7 @@
 /**
  * Price Offers for WooCommerce - Form Section Settings
  *
- * @version 3.3.2
+ * @version 3.6.0
  * @since   1.0.0
  *
  * @author  WPFactory
@@ -74,7 +74,7 @@ class Alg_WC_PO_Settings_Form extends Alg_WC_PO_Settings_Section {
 	/**
 	 * get_settings.
 	 *
-	 * @version 2.9.9
+	 * @version 3.6.0
 	 * @since   1.0.0
 	 *
 	 * @todo    (feature) make it optional - "When the user clicks anywhere outside of the modal, close it"
@@ -139,21 +139,21 @@ class Alg_WC_PO_Settings_Form extends Alg_WC_PO_Settings_Section {
 				'css'               => 'width:100%;',
 			),
 			array(
-				'desc'              => __( 'Price step', 'price-offerings-for-woocommerce' ),
+				'title'             => __( 'Price step', 'price-offerings-for-woocommerce' ),
 				'id'                => 'alg_wc_price_offerings_form[price_step]',
 				'type'              => 'number',
 				'default'           => 0.01,
 				'custom_attributes' => array( 'min' => 0, 'step' => 0.0000001 ),
 			),
 			array(
-				'desc'              => __( 'Minimal price', 'price-offerings-for-woocommerce' ),
+				'title'             => __( 'Minimal price', 'price-offerings-for-woocommerce' ),
 				'id'                => 'alg_wc_price_offerings_form[price_min]',
 				'type'              => 'number',
 				'default'           => 0,
 				'custom_attributes' => array( 'min' => 0, 'step' => 0.0000001 ),
 			),
 			array(
-				'desc'              => __( 'Maximal price', 'price-offerings-for-woocommerce' ),
+				'title'             => __( 'Maximal price', 'price-offerings-for-woocommerce' ),
 				'desc_tip'          => __( 'Set to zero to disable.', 'price-offerings-for-woocommerce' ),
 				'id'                => 'alg_wc_price_offerings_form[price_max]',
 				'type'              => 'number',
@@ -161,12 +161,22 @@ class Alg_WC_PO_Settings_Form extends Alg_WC_PO_Settings_Section {
 				'custom_attributes' => array( 'min' => 0, 'step' => 0.0000001 ),
 			),
 			array(
-				'desc'              => __( 'Default price', 'price-offerings-for-woocommerce' ),
+				'title'             => __( 'Default price', 'price-offerings-for-woocommerce' ),
 				'desc_tip'          => __( 'Set to zero to disable.', 'price-offerings-for-woocommerce' ),
 				'id'                => 'alg_wc_price_offerings_form[price_default]',
 				'type'              => 'number',
 				'default'           => 0,
 				'custom_attributes' => array( 'min' => 0, 'step' => 0.0000001 ),
+			),
+			array(
+				'title'             => __( 'Minimum offer, % of the product price', 'price-offerings-for-woocommerce' ),
+				'desc_tip'          => __( 'For example, enter 70 to refuse offers under 70% of the product price. If "Minimal price" is also set, the higher of the two is used. Products without a price are not affected.', 'price-offerings-for-woocommerce' ) . ' ' .
+					__( 'Set to zero to disable.', 'price-offerings-for-woocommerce' ),
+				'desc'              => $this->get_pro_note(),
+				'id'                => 'alg_wc_po_min_offer_percent',
+				'type'              => 'number',
+				'default'           => 0,
+				'custom_attributes' => $this->get_pro_attributes( array( 'min' => 0, 'max' => 100, 'step' => 0.01 ) ),
 			),
 			array(
 				'title'             => __( 'Quantity', 'price-offerings-for-woocommerce' ),
@@ -176,7 +186,7 @@ class Alg_WC_PO_Settings_Form extends Alg_WC_PO_Settings_Section {
 				'css'               => 'width:100%;',
 			),
 			array(
-				'desc'              => __( 'Default quantity', 'price-offerings-for-woocommerce' ),
+				'title'             => __( 'Default quantity', 'price-offerings-for-woocommerce' ),
 				'desc_tip'          => __( 'Set to zero to disable.', 'price-offerings-for-woocommerce' ),
 				'id'                => 'alg_wc_price_offerings_form[quantity_default]',
 				'type'              => 'number',
@@ -212,7 +222,7 @@ class Alg_WC_PO_Settings_Form extends Alg_WC_PO_Settings_Section {
 				'css'               => 'width:100%;',
 			),
 			array(
-				'title'             => __( 'reCAPTCHA', 'price-offerings-for-woocommerce' ),
+				'title'             => __( 'reCAPTCHA site key', 'price-offerings-for-woocommerce' ),
 				'desc_tip'          => __( 'reCAPTCHA v2', 'price-offerings-for-woocommerce' ),
 				'desc'              => $this->get_recaptcha_site_key_instructions(),
 				'id'                => 'alg_wc_price_offerings_form[recaptcha_site_key]',
@@ -220,13 +230,13 @@ class Alg_WC_PO_Settings_Form extends Alg_WC_PO_Settings_Section {
 				'default'           => '',
 			),
 			array(
-				'desc'              => __( 'Secret key', 'price-offerings-for-woocommerce' ),
+				'title'             => __( 'reCAPTCHA secret key', 'price-offerings-for-woocommerce' ),
 				'id'                => 'alg_wc_price_offerings_form[recaptcha_secret_key]',
 				'type'              => 'text',
 				'default'           => '',
 			),
 			array(
-				'desc'              => __( 'Error message', 'price-offerings-for-woocommerce' ),
+				'title'             => __( 'reCAPTCHA error message', 'price-offerings-for-woocommerce' ),
 				'id'                => 'alg_wc_price_offerings_form[recaptcha_error_msg]',
 				'type'              => 'text',
 				'default'           => __( 'reCAPTCHA check failed.', 'price-offerings-for-woocommerce' ),
@@ -260,15 +270,14 @@ class Alg_WC_PO_Settings_Form extends Alg_WC_PO_Settings_Section {
 				'css'               => 'width:100%;',
 			),
 			array(
-				'title'             => __( 'Form button', 'price-offerings-for-woocommerce' ),
-				'desc'              => __( 'Label', 'price-offerings-for-woocommerce' ),
+				'title'             => __( 'Form button label', 'price-offerings-for-woocommerce' ),
 				'id'                => 'alg_wc_price_offerings_form[button_label]',
 				'type'              => 'text',
 				'default'           => __( 'Send', 'price-offerings-for-woocommerce' ),
 				'css'               => 'width:100%;',
 			),
 			array(
-				'desc'              => __( 'HTML style', 'price-offerings-for-woocommerce' ),
+				'title'             => __( 'Form button HTML style', 'price-offerings-for-woocommerce' ),
 				'id'                => 'alg_wc_price_offerings_form[button_style]',
 				'type'              => 'text',
 				'default'           => '',

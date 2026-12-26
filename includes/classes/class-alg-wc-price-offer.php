@@ -2,7 +2,7 @@
 /**
  * Price Offers for WooCommerce - Price Offer Class
  *
- * @version 3.5.3
+ * @version 3.6.0
  * @since   2.0.0
  *
  * @author  WPFactory
@@ -58,6 +58,16 @@ class Alg_WC_Price_Offer {
 	}
 
 	/**
+	 * exists.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function exists() {
+		return ! empty( $this->id );
+	}
+
+	/**
 	 * get_id.
 	 *
 	 * @version 2.0.0
@@ -80,24 +90,38 @@ class Alg_WC_Price_Offer {
 	/**
 	 * get_token_url.
 	 *
-	 * @version 2.0.0
+	 * @version 3.6.0
 	 * @since   2.0.0
 	 */
 	function get_token_url() {
 		return ( ( $token = $this->get_token() ) ?
-			add_query_arg( array( 'alg_wc_price_offer_id' => $this->id, 'alg_wc_price_offer_token' => $token ), site_url() ) :
+			add_query_arg( array( 'alg_wc_price_offer_id' => $this->id, 'alg_wc_price_offer_token' => $token ), $this->get_token_base_url() ) :
 			false
+		);
+	}
+
+	/**
+	 * get_token_base_url.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function get_token_base_url() {
+		return apply_filters(
+			'alg_wc_po_token_base_url',
+			( in_array( get_option( 'alg_wc_po_link_target', 'home' ), array( 'cart', 'checkout' ), true ) ? wc_get_cart_url() : site_url() ),
+			$this
 		);
 	}
 
 	/**
 	 * get_status.
 	 *
-	 * @version 2.0.0
+	 * @version 3.6.0
 	 * @since   2.0.0
 	 */
 	function get_status() {
-		return get_post_status( $this->id );
+		return ( $this->exists() ? get_post_status( $this->id ) : false );
 	}
 
 	/**
@@ -173,7 +197,7 @@ class Alg_WC_Price_Offer {
 	/**
 	 * get_human_time_diff_date.
 	 *
-	 * @version 3.5.0
+	 * @version 3.6.0
 	 * @since   2.0.0
 	 */
 	function get_human_time_diff_date() {
@@ -186,9 +210,11 @@ class Alg_WC_Price_Offer {
 				human_time_diff( $offer_timestamp, time() )
 			);
 		} else {
-			return date_i18n(
+			return get_post_time(
 				apply_filters( 'woocommerce_admin_order_date_format', __( 'M j, Y', 'price-offerings-for-woocommerce' ) ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
-				$offer_timestamp
+				false,
+				$this->id,
+				true
 			);
 		}
 	}
@@ -486,10 +512,11 @@ class Alg_WC_Price_Offer {
 	/**
 	 * set_accepted_price.
 	 *
-	 * @version 2.0.0
+	 * @version 3.6.0
 	 * @since   2.0.0
 	 */
 	function set_accepted_price( $accepted_price ) {
+		$this->values['accepted_price'] = $accepted_price;
 		return update_post_meta( $this->id, 'accepted_price', $accepted_price );
 	}
 
@@ -516,11 +543,63 @@ class Alg_WC_Price_Offer {
 	/**
 	 * is_valid.
 	 *
-	 * @version 2.0.0
+	 * @version 3.6.0
 	 * @since   2.0.0
 	 */
 	function is_valid() {
-		return $this->has_status( array( 'alg_wc_po_counter', 'alg_wc_po_accept' ) );
+		return apply_filters(
+			'alg_wc_po_is_offer_valid',
+			$this->has_status( array( 'alg_wc_po_counter', 'alg_wc_po_accept' ) ),
+			$this
+		);
+	}
+
+	/**
+	 * is_valid_for_cart.
+	 *
+	 * A completed offer keeps its price while the shopper's own order is still not paid, e.g., after a declined card.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function is_valid_for_cart() {
+		if ( $this->is_valid() ) {
+			return true;
+		}
+		if (
+			! $this->has_status( array( 'alg_wc_po_complete' ) ) ||
+			! ( $order_id = (int) $this->get( 'order_id' ) ) ||
+			! WC()->session
+		) {
+			return false;
+		}
+		$session_order_ids = array(
+			(int) WC()->session->get( 'order_awaiting_payment' ),
+			(int) WC()->session->get( 'store_api_draft_order' ),
+		);
+		return (
+			in_array( $order_id, $session_order_ids, true ) &&
+			( $order = wc_get_order( $order_id ) ) &&
+			$order->has_status( array( 'pending', 'failed', 'checkout-draft' ) )
+		);
+	}
+
+	/**
+	 * complete.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function complete( $order_id ) {
+		if ( ! $this->exists() ) {
+			return false;
+		}
+		update_post_meta( $this->id, 'order_id', (int) $order_id );
+		$this->values['order_id'] = (int) $order_id;
+		if ( ! $this->has_status( array( 'alg_wc_po_complete' ) ) ) {
+			$this->update_status( 'alg_wc_po_complete' );
+		}
+		return true;
 	}
 
 	/**
@@ -533,6 +612,7 @@ class Alg_WC_Price_Offer {
 		if ( '' !== $note ) {
 			$notes = $this->get_notes();
 			$notes[] = array( 'time' => time(), 'content' => $note );
+			$this->values['notes'] = $notes;
 			return update_post_meta( $this->id, 'notes', $notes );
 		}
 		return false;
@@ -554,6 +634,7 @@ class Alg_WC_Price_Offer {
 				$message['time'] = time();
 			}
 			$messages[] = $message;
+			$this->values['messages'] = $messages;
 			return update_post_meta( $this->id, 'messages', $messages );
 		}
 		return false;
@@ -569,6 +650,7 @@ class Alg_WC_Price_Offer {
 	 */
 	function create_token() {
 		$token = wp_generate_password( 32, false );
+		unset( $this->values['token'] );
 		if ( ( $result = update_post_meta( $this->id, 'token', $token ) ) ) {
 			return $token;
 		}
@@ -611,9 +693,86 @@ class Alg_WC_Price_Offer {
 	}
 
 	/**
+	 * apply_action.
+	 *
+	 * Changes the status and runs the action. A counter offer without a price is refused, and nothing is changed.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 *
+	 * @return  bool|WP_Error
+	 */
+	function apply_action( $action, $args = array(), $note = '' ) {
+
+		if ( ! $this->exists() || ! array_key_exists( $action, Alg_WC_PO_Core::get_actions() ) ) {
+			return new WP_Error( 'alg_wc_po_action', __( 'Unknown action.', 'price-offerings-for-woocommerce' ) );
+		}
+
+		if ( in_array( $action, array( 'accept', 'counter' ), true ) ) {
+			$price = $this->get_action_price( $action, $args );
+			if ( ! is_numeric( $price ) || $price <= 0 ) {
+				return new WP_Error(
+					'alg_wc_po_no_price',
+					( 'counter' === $action ?
+						__( 'Please enter a counter price. The offer was not changed and no email was sent.', 'price-offerings-for-woocommerce' ) :
+						__( 'This offer has no price, so it cannot be accepted. You can send a counter price instead.', 'price-offerings-for-woocommerce' )
+					)
+				);
+			}
+		}
+
+		$this->update_status( 'alg_wc_po_' . $action, $note );
+
+		$this->process_action( $action, $args );
+
+		return true;
+
+	}
+
+	/**
+	 * get_action_price.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function get_action_price( $action, $args = array() ) {
+		return apply_filters(
+			'alg_wc_po_accepted_price',
+			( 'accept' === $action ? $this->get_price() : ( $args['counter_price'] ?? false ) ),
+			$action,
+			$args,
+			$this
+		);
+	}
+
+	/**
+	 * get_default_action_args.
+	 *
+	 * Emails as they are set in "Actions".
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	static function get_default_action_args( $action ) {
+		if ( ! in_array( $action, array( 'reject', 'accept', 'counter' ), true ) ) {
+			return array();
+		}
+		$options = array_replace(
+			Alg_WC_PO_Core::get_default_action_option_values(),
+			get_option( 'alg_wc_po_actions', array() )
+		);
+		return array(
+			'do_send_email' => true,
+			'email_subject' => wc_clean( $options[ "{$action}_default_email_subject" ] ),
+			'email_heading' => wc_clean( $options[ "{$action}_default_email_heading" ] ),
+			'email_content' => wp_kses_post( $options[ "{$action}_default_email_content" ] ),
+		);
+	}
+
+	/**
 	 * process_action.
 	 *
-	 * @version 3.1.1
+	 * @version 3.6.0
 	 * @since   2.0.0
 	 *
 	 * @todo    (dev) `customer_phone`: `<a href="tel:...">...</a>`
@@ -627,13 +786,7 @@ class Alg_WC_Price_Offer {
 		// "Accept" or "Counter"
 		if ( in_array( $action, array( 'counter', 'accept' ) ) ) {
 
-			$accepted_price = ( 'accept' === $action ?
-				$this->get_price() :
-				( $args['counter_price'] ?? false )
-			);
-
-			// Apply filter
-			$accepted_price = apply_filters( 'alg_wc_po_accepted_price', $accepted_price, $action, $args, $this );
+			$accepted_price = $this->get_action_price( $action, $args );
 
 			if ( $accepted_price ) {
 
@@ -642,7 +795,9 @@ class Alg_WC_Price_Offer {
 
 				// Create token
 				$this->create_token();
-				$token_url = $this->get_token_url();
+
+				// The offer can be bought from now on
+				do_action( 'alg_wc_po_offer_accepted', $this, $action );
 
 			} else {
 				return false;
@@ -652,48 +807,74 @@ class Alg_WC_Price_Offer {
 
 		// Send email
 		if ( ! empty( $args['do_send_email'] ) ) {
-
-			// Content
-			$placeholders = array(
-				'%add_to_cart_url%' => ( $token_url ?? '' ),
-				'%counter_price%'   => ( isset( $args['counter_price'] ) ?
-					wc_price( $args['counter_price'], array( 'currency' => $this->get_currency() ) ) :
-					''
-				),
-				'%offered_price%'   => $this->get_price_html(),
-				'%currency_code%'   => $this->get_currency(),
-				'%quantity%'        => $this->get_quantity(),
-				'%product_title%'   => $this->get_product_name( false ),
-				'%product_url%'     => $this->get_product_url(),
-				'%customer_name%'   => $this->get_customer_name(),
-				'%customer_phone%'  => $this->get_customer_phone(),
-			);
-			$content = Alg_WC_PO_Emails::process_placeholders( $args['email_content'] );
-			$content = wpautop( do_shortcode( str_replace( array_keys( $placeholders ), $placeholders, $content ) ) );
-
-			// Add message
-			$user = wp_get_current_user();
-			$this->add_message( array(
-				'user_id'      => $user->ID,
-				'author'       => $user->display_name,
-				'author_email' => $user->user_email,
-				'content'      => $content,
-			) );
-
-			// Email
-			Alg_WC_PO_Emails::send_email(
-				$this->get_customer_email(),
-				$args['email_subject'],
-				$content,
-				$args['email_heading'],
-				alg_wc_po()->core->get_email_from_address(),
-				alg_wc_po()->core->get_email_from_name()
-			);
-
+			$this->send_action_email( $action, $args );
 		}
 
 		return true;
 
+	}
+
+	/**
+	 * send_action_email.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	function send_action_email( $action, $args ) {
+
+		$token_url = ( 'reject' !== $action ? $this->get_token_url() : '' );
+
+		// Content
+		$placeholders = apply_filters( 'alg_wc_po_action_placeholders', array(
+			'%add_to_cart_url%' => ( $token_url ?? '' ),
+			'%counter_price%'   => ( isset( $args['counter_price'] ) || 'remind' === $action ?
+				wc_price( $args['counter_price'] ?? $this->get_accepted_price(), array( 'currency' => $this->get_currency() ) ) :
+				''
+			),
+			'%offered_price%'   => $this->get_price_html(),
+			'%accepted_price%'  => ( 'reject' !== $action ? $this->get_accepted_price_html() : '' ),
+			'%currency_code%'   => $this->get_currency(),
+			'%quantity%'        => $this->get_quantity(),
+			'%product_title%'   => $this->get_product_name( false ),
+			'%product_url%'     => $this->get_product_url(),
+			'%customer_name%'   => self::escape_shortcodes( $this->get_customer_name() ),
+			'%customer_phone%'  => self::escape_shortcodes( $this->get_customer_phone() ),
+			'%valid_until%'     => '',
+		), $this, $action );
+		$content = Alg_WC_PO_Emails::process_placeholders( $args['email_content'] );
+		$content = wpautop( do_shortcode( str_replace( array_keys( $placeholders ), $placeholders, $content ) ) );
+
+		// Add message
+		$user = wp_get_current_user();
+		$this->add_message( array(
+			'user_id'      => $user->ID,
+			'author'       => $user->display_name,
+			'author_email' => $user->user_email,
+			'content'      => $content,
+		) );
+
+		// Email
+		Alg_WC_PO_Emails::send_email(
+			$this->get_customer_email(),
+			$args['email_subject'],
+			$content,
+			$args['email_heading'],
+			alg_wc_po()->core->get_email_from_address(),
+			alg_wc_po()->core->get_email_from_name()
+		);
+
+	}
+
+	/**
+	 * escape_shortcodes.
+	 *
+	 * Text typed by a shopper must not run as a shortcode in the emails.
+	 *
+	 * @version 3.6.0
+	 * @since   3.6.0
+	 */
+	static function escape_shortcodes( $text ) {
+		return str_replace( array( '[', ']' ), array( '&#91;', '&#93;' ), (string) $text );
 	}
 
 }
