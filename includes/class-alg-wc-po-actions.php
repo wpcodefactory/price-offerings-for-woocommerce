@@ -543,7 +543,7 @@ class Alg_WC_PO_Actions {
 	/**
 	 * offer_price.
 	 *
-	 * @version 3.6.0
+	 * @version 3.6.1
 	 * @since   1.0.0
 	 *
 	 * @todo    (dev) start with "Create price offer"
@@ -593,10 +593,16 @@ class Alg_WC_PO_Actions {
 					$product_id     = $variation->get_id();
 					$variation_data = $this->get_posted_variation( $variation );
 				}
+			} elseif ( $product->is_type( 'variation' ) ) {
+				$variation_data = $this->get_posted_variation( $product );
 			}
 
 			// Check
-			$is_allowed = apply_filters( 'alg_wc_po_check_offer', $this->check_offer( $product, $button_product_id ), $product );
+			$is_allowed = $this->check_offer( $product, $button_product_id );
+			if ( true === $is_allowed && $this->is_missing_options( $product, $variation_data ) ) {
+				$is_allowed = $this->get_missing_options_message();
+			}
+			$is_allowed = apply_filters( 'alg_wc_po_check_offer', $is_allowed, $product );
 			if ( true !== $is_allowed ) {
 				$this->add_notice( (string) $is_allowed );
 				return;
@@ -767,6 +773,38 @@ class Alg_WC_PO_Actions {
 			}
 		}
 		return $data;
+	}
+
+	/**
+	 * is_missing_options.
+	 *
+	 * The cart needs all options of the product, so an offer without them could not be bought.
+	 *
+	 * @version 3.6.1
+	 * @since   3.6.1
+	 */
+	function is_missing_options( $product, $variation_data ) {
+		if ( $product->is_type( 'variable' ) ) {
+			return ! empty( $product->get_available_variations( 'objects' ) ); // If there is nothing to choose from, then it is an offer for the product
+		}
+		if ( $product->is_type( 'variation' ) ) {
+			foreach ( $product->get_variation_attributes() as $key => $value ) {
+				if ( '' === $value && '' === ( $variation_data[ $key ] ?? '' ) ) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * get_missing_options_message.
+	 *
+	 * @version 3.6.1
+	 * @since   3.6.1
+	 */
+	function get_missing_options_message() {
+		return __( 'Please choose the product options before you make an offer.', 'price-offerings-for-woocommerce' );
 	}
 
 	/**

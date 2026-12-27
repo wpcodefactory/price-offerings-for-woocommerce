@@ -50,20 +50,79 @@ jQuery( document ).ready( function () {
 	}
 
 	/**
+	 * get_variations_forms.
+	 *
+	 * @version 3.6.1
+	 * @since   3.6.1
+	 */
+	function get_variations_forms() {
+		return jQuery( 'form' ).filter( function () {
+			return jQuery( this ).is( '.variations_form' ) || jQuery( this ).find( 'input[name="variation_id"]' ).length > 0;
+		} );
+	}
+
+	/**
+	 * get_variation_id.
+	 *
+	 * @version 3.6.1
+	 * @since   3.6.1
+	 */
+	function get_variation_id( variations_form ) {
+		return parseInt( variations_form.find( 'input[name="variation_id"], input.variation_id' ).first().val(), 10 ) || 0;
+	}
+
+	/**
+	 * get_parent_id.
+	 *
+	 * @version 3.6.1
+	 * @since   3.6.1
+	 */
+	function get_parent_id( variations_form ) {
+		return String( variations_form.data( 'product_id' ) || variations_form.find( 'input[name="product_id"]' ).first().val() || '' );
+	}
+
+	/**
+	 * get_options_forms.
+	 *
+	 * @version 3.6.1
+	 * @since   3.6.1
+	 */
+	function get_options_forms( product_id ) {
+		return get_variations_forms().filter( function () {
+			return get_parent_id( jQuery( this ) ) === String( product_id ) && jQuery( this ).find( 'input[name="variation_id"], input.variation_id' ).length > 0;
+		} );
+	}
+
+	/**
+	 * is_missing_options.
+	 *
+	 * True if the options of the product are on the page, and they are not chosen yet.
+	 *
+	 * @version 3.6.1
+	 * @since   3.6.1
+	 */
+	function is_missing_options( product_id ) {
+		var forms = get_options_forms( product_id );
+		return forms.length > 0 && 0 === forms.filter( function () {
+			return get_variation_id( jQuery( this ) ) > 0;
+		} ).length;
+	}
+
+	/**
 	 * set_variation.
 	 *
-	 * Sends the chosen variation with the offer.
+	 * Sends the chosen variation with the offer. The button can be for the product or for the variation.
 	 *
-	 * @version 3.6.0
+	 * @version 3.6.1
 	 * @since   3.6.0
 	 */
 	function set_variation( form, product_id ) {
 		var variation_id = '';
 		var attributes   = {};
-		jQuery( 'form.variations_form' ).each( function () {
+		get_variations_forms().each( function () {
 			var variations_form = jQuery( this );
-			var id              = parseInt( variations_form.find( 'input[name="variation_id"], input.variation_id' ).first().val(), 10 );
-			if ( String( variations_form.data( 'product_id' ) ) === String( product_id ) && id > 0 ) {
+			var id              = get_variation_id( variations_form );
+			if ( id > 0 && ( get_parent_id( variations_form ) === String( product_id ) || String( id ) === String( product_id ) ) ) {
 				variation_id = id;
 				variations_form.find( 'select[name^="attribute_"], input[name^="attribute_"]' ).each( function () {
 					var field = jQuery( this );
@@ -88,6 +147,18 @@ jQuery( document ).ready( function () {
 		// Get data
 		var data           = JSON.parse( jQuery( this ).attr( 'alg_wc_price_offerings_data' ) );
 		var is_new_product = ( last_product_id !== data['product_id'] );
+
+		// Product options first
+		if ( data['options_url'] ) {
+			if ( is_missing_options( data['product_id'] ) ) {
+				window.alert( alg_wc_po_object.choose_options );
+				return;
+			}
+			if ( ! get_options_forms( data['product_id'] ).length && ! jQuery( 'body' ).hasClass( 'postid-' + data['product_id'] ) ) {
+				window.location.href = data['options_url'];
+				return;
+			}
+		}
 
 		// Fill in price input
 		var input = jQuery( '#alg-wc-price-offerings-price' );
@@ -135,9 +206,16 @@ jQuery( document ).ready( function () {
 	 * @version 3.6.0
 	 * @since   3.6.0
 	 */
-	jQuery( '.alg-wc-price-offerings-form' ).on( 'submit', function () {
-		var form = jQuery( this );
-		set_variation( form, form.find( '[name="alg-wc-price-offerings-product-id"]' ).val() );
+	jQuery( '.alg-wc-price-offerings-form' ).on( 'submit', function ( e ) {
+		var form       = jQuery( this );
+		var product_id = form.find( '[name="alg-wc-price-offerings-product-id"]' ).val();
+		if ( is_missing_options( product_id ) ) {
+			e.preventDefault();
+			e.stopImmediatePropagation();
+			window.alert( alg_wc_po_object.choose_options );
+			return;
+		}
+		set_variation( form, product_id );
 	} );
 
 	/**

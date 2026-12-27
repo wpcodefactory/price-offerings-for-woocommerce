@@ -113,7 +113,7 @@ class Alg_WC_PO_Settings_Automation extends Alg_WC_PO_Settings_Section {
 				'id'                => 'alg_wc_po_auto_accept[min_price]',
 				'type'              => 'number',
 				'default'           => 0,
-				'custom_attributes' => apply_filters( 'alg_wc_price_offerings_settings', array( 'disabled' => 'disabled' ) ),
+				'custom_attributes' => $this->get_pro_attributes( array( 'step' => 'any' ) ),
 			),
 			array(
 				'title'             => __( 'Minimum % of the product price', 'price-offerings-for-woocommerce' ),
@@ -153,7 +153,7 @@ class Alg_WC_PO_Settings_Automation extends Alg_WC_PO_Settings_Section {
 				'id'                => 'alg_wc_po_auto_reject[max_price]',
 				'type'              => 'number',
 				'default'           => 0,
-				'custom_attributes' => apply_filters( 'alg_wc_price_offerings_settings', array( 'disabled' => 'disabled' ) ),
+				'custom_attributes' => $this->get_pro_attributes( array( 'step' => 'any' ) ),
 			),
 			array(
 				'title'             => __( 'Maximum % of the product price', 'price-offerings-for-woocommerce' ),

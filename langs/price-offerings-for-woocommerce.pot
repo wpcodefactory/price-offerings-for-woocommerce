@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-26T19:28:05+00:00\n"
+"POT-Creation-Date: 2026-12-27T21:25:40+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: price-offerings-for-woocommerce\n"
@@ -17,7 +17,7 @@ msgstr ""
 #. Plugin Name of the plugin
 #: price-offerings-for-woocommerce.php
 #: includes/class-alg-wc-po-admin-header.php:111
-#: includes/class-alg-wc-po.php:248
+#: includes/class-alg-wc-po.php:251
 msgid "Name Your Price: Make Your Own Offer for WooCommerce"
 msgstr ""
 
@@ -75,7 +75,7 @@ msgstr ""
 
 #: includes/class-alg-wc-po-actions.php:454
 #: includes/class-alg-wc-po-core.php:611
-#: includes/class-alg-wc-po-frontend.php:363
+#: includes/class-alg-wc-po-frontend.php:371
 #: includes/class-alg-wc-po-meta-boxes-offer.php:267
 #: includes/class-alg-wc-po-privacy.php:104
 #: includes/settings/class-alg-wc-po-settings-automation.php:81
@@ -119,7 +119,7 @@ msgid "Your price is too high. Please offer %s or less."
 msgstr ""
 
 #: includes/class-alg-wc-po-actions.php:534
-#: includes/class-alg-wc-po-frontend.php:325
+#: includes/class-alg-wc-po-frontend.php:333
 #: includes/settings/class-alg-wc-po-settings-form.php:242
 msgid "reCAPTCHA check failed."
 msgstr ""
@@ -128,22 +128,22 @@ msgstr ""
 msgid "Your session has expired. Please refresh the page and try again."
 msgstr ""
 
-#: includes/class-alg-wc-po-actions.php:609
-#: includes/class-alg-wc-po-actions.php:610
+#: includes/class-alg-wc-po-actions.php:615
+#: includes/class-alg-wc-po-actions.php:616
 #: includes/settings/class-alg-wc-po-settings-email.php:63
 #: includes/settings/class-alg-wc-po-settings-email.php:71
 msgid "Price offer"
 msgstr ""
 
 #. Translators: %s: Product title placeholder.
-#: includes/class-alg-wc-po-actions.php:614
+#: includes/class-alg-wc-po-actions.php:620
 #: includes/settings/class-alg-wc-po-settings-email.php:97
 #, php-format
 msgid "Product: %s"
 msgstr ""
 
 #. Translators: %s: Offered price placeholder.
-#: includes/class-alg-wc-po-actions.php:620
+#: includes/class-alg-wc-po-actions.php:626
 #: includes/settings/class-alg-wc-po-settings-email.php:102
 #, php-format
 msgid "Offered price: %s"
@@ -151,27 +151,31 @@ msgstr ""
 
 #. Translators: %1$s: Customer name placeholder, %2$s: Customer email placeholder.
 #. Translators: %1$s: Customer name placeholder, %2$s: Customer email address placeholder.
-#: includes/class-alg-wc-po-actions.php:626
+#: includes/class-alg-wc-po-actions.php:632
 #: includes/settings/class-alg-wc-po-settings-email.php:107
 #, php-format
 msgid "From: %1$s %2$s"
 msgstr ""
 
 #. Translators: %s: Customer message placeholder.
-#: includes/class-alg-wc-po-actions.php:633
+#: includes/class-alg-wc-po-actions.php:639
 #: includes/settings/class-alg-wc-po-settings-email.php:113
 #, php-format
 msgid "Message: %s"
 msgstr ""
 
-#: includes/class-alg-wc-po-actions.php:687
+#: includes/class-alg-wc-po-actions.php:693
 #: includes/settings/class-alg-wc-po-settings-automation.php:93
 msgid "You have already sent this offer."
 msgstr ""
 
-#: includes/class-alg-wc-po-actions.php:735
+#: includes/class-alg-wc-po-actions.php:741
 #: includes/settings/class-alg-wc-po-settings-form.php:304
 msgid "Your price offer has been sent."
+msgstr ""
+
+#: includes/class-alg-wc-po-actions.php:807
+msgid "Please choose the product options before you make an offer."
 msgstr ""
 
 #. Translators: %s: Version number.
@@ -181,7 +185,7 @@ msgid "Version %s"
 msgstr ""
 
 #: includes/class-alg-wc-po-admin-header.php:121
-#: includes/class-alg-wc-po.php:193
+#: includes/class-alg-wc-po.php:196
 msgid "Settings"
 msgstr ""
 
@@ -589,55 +593,55 @@ msgid_plural "Offers <span class=\"count\">(%s)</span>"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-alg-wc-po-frontend.php:364
+#: includes/class-alg-wc-po-frontend.php:372
 #: includes/settings/class-alg-wc-po-settings-form.php:200
 msgid "Your email"
 msgstr ""
 
-#: includes/class-alg-wc-po-frontend.php:365
+#: includes/class-alg-wc-po-frontend.php:373
 #: includes/settings/class-alg-wc-po-settings-form.php:207
 msgid "Your name"
 msgstr ""
 
-#: includes/class-alg-wc-po-frontend.php:366
+#: includes/class-alg-wc-po-frontend.php:374
 #: includes/settings/class-alg-wc-po-settings-form.php:214
 msgid "Your phone"
 msgstr ""
 
-#: includes/class-alg-wc-po-frontend.php:367
+#: includes/class-alg-wc-po-frontend.php:375
 #: includes/settings/class-alg-wc-po-settings-form.php:221
 msgid "Your message"
 msgstr ""
 
-#: includes/class-alg-wc-po-frontend.php:368
+#: includes/class-alg-wc-po-frontend.php:376
 #: includes/settings/class-alg-wc-po-settings-form.php:248
 msgid "Send a copy to your email"
 msgstr ""
 
-#: includes/class-alg-wc-po-frontend.php:369
+#: includes/class-alg-wc-po-frontend.php:377
 #: includes/settings/class-alg-wc-po-settings-form.php:276
 msgid "Send"
 msgstr ""
 
-#: includes/class-alg-wc-po-frontend.php:629
+#: includes/class-alg-wc-po-frontend.php:637
 msgid "Close"
 msgstr ""
 
 #. Translators: %s: Currency symbol placeholder.
-#: includes/class-alg-wc-po-frontend.php:797
+#: includes/class-alg-wc-po-frontend.php:810
 #: includes/settings/class-alg-wc-po-settings-form.php:136
 #, php-format
 msgid "Your price (%s)"
 msgstr ""
 
 #. Translators: %s: Product title placeholder.
-#: includes/class-alg-wc-po-frontend.php:807
+#: includes/class-alg-wc-po-frontend.php:820
 #: includes/settings/class-alg-wc-po-settings-form.php:267
 #, php-format
 msgid "Suggest your price for %s"
 msgstr ""
 
-#: includes/class-alg-wc-po-frontend.php:884
+#: includes/class-alg-wc-po-frontend.php:915
 #: includes/settings/class-alg-wc-po-settings-button.php:49
 msgid "Make an offer"
 msgstr ""
@@ -766,7 +770,7 @@ msgstr ""
 #: includes/class-alg-wc-po-privacy.php:53
 #: includes/class-alg-wc-po-privacy.php:125
 #: includes/class-alg-wc-po-privacy.php:172
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:177
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:190
 #: includes/settings/class-alg-wc-po-settings-admin.php:54
 msgid "Price offers"
 msgstr ""
@@ -878,11 +882,11 @@ msgstr ""
 msgid "We may use an AI service (WPFactory AI and its provider Anthropic) to write our answer. It gets the offered price and the text of your message, but not your name, email address or phone number."
 msgstr ""
 
-#: includes/class-alg-wc-po.php:202
+#: includes/class-alg-wc-po.php:205
 msgid "Go Pro"
 msgstr ""
 
-#: includes/class-alg-wc-po.php:247
+#: includes/class-alg-wc-po.php:250
 #: includes/settings/class-alg-wc-po-settings.php:26
 msgid "Price Offers"
 msgstr ""
@@ -936,21 +940,21 @@ msgstr ""
 msgid "Valid until"
 msgstr ""
 
-#: includes/pro/class-alg-wc-po-pro.php:431
+#: includes/pro/class-alg-wc-po-pro.php:429
 #: includes/settings/class-alg-wc-po-settings-automation.php:132
 msgid "Your price offer has been accepted."
 msgstr ""
 
-#: includes/pro/class-alg-wc-po-pro.php:448
+#: includes/pro/class-alg-wc-po-pro.php:446
 msgid "Reason: auto-accepted."
 msgstr ""
 
-#: includes/pro/class-alg-wc-po-pro.php:493
+#: includes/pro/class-alg-wc-po-pro.php:491
 #: includes/settings/class-alg-wc-po-settings-automation.php:172
 msgid "Your price offer has been rejected."
 msgstr ""
 
-#: includes/pro/class-alg-wc-po-pro.php:510
+#: includes/pro/class-alg-wc-po-pro.php:508
 msgid "Reason: auto-rejected."
 msgstr ""
 
@@ -1026,44 +1030,44 @@ msgstr ""
 msgid "Next &raquo;"
 msgstr ""
 
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:182
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:195
 msgid "Yes"
 msgstr ""
 
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:183
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:196
 msgid "No"
 msgstr ""
 
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:187
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:200
 #: includes/settings/class-alg-wc-po-settings-form.php:142
 msgid "Price step"
 msgstr ""
 
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:188
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:196
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:205
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:214
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:223
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:233
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:243
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:201
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:209
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:218
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:227
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:236
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:246
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:257
 msgid "Leave blank to use global value."
 msgstr ""
 
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:195
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:208
 #: includes/settings/class-alg-wc-po-settings-form.php:149
 msgid "Minimal price"
 msgstr ""
 
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:203
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:216
 #: includes/settings/class-alg-wc-po-settings-form.php:156
 msgid "Maximal price"
 msgstr ""
 
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:204
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:213
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:222
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:232
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:242
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:217
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:226
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:235
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:245
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:256
 #: includes/settings/class-alg-wc-po-settings-automation.php:112
 #: includes/settings/class-alg-wc-po-settings-automation.php:122
 #: includes/settings/class-alg-wc-po-settings-automation.php:152
@@ -1076,30 +1080,30 @@ msgstr ""
 msgid "Set to zero to disable."
 msgstr ""
 
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:212
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:225
 #: includes/settings/class-alg-wc-po-settings-form.php:164
 msgid "Default price"
 msgstr ""
 
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:221
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:234
 #: includes/settings/class-alg-wc-po-settings-form.php:189
 msgid "Default quantity"
 msgstr ""
 
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:230
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:243
 msgid "Auto-accept price"
 msgstr ""
 
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:231
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:244
 #: includes/settings/class-alg-wc-po-settings-automation.php:110
 msgid "Minimum price to auto-accept offers."
 msgstr ""
 
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:240
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:254
 msgid "Auto-reject price"
 msgstr ""
 
-#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:241
+#: includes/pro/settings/class-alg-wc-po-pro-settings-per-product.php:255
 #: includes/settings/class-alg-wc-po-settings-automation.php:150
 msgid "Maximum price to auto-reject offers."
 msgstr ""

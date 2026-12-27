@@ -134,12 +134,15 @@ final class Alg_WC_PO {
 	/**
 	 * includes.
 	 *
-	 * @version 3.3.0
+	 * @version 3.6.1
 	 * @since   1.0.0
 	 */
 	function includes() {
 		// Core
 		$this->core = require_once plugin_dir_path( __FILE__ ) . 'class-alg-wc-po-core.php';
+
+		// Update events run by WP-Cron, i.e., outside of the admin area
+		require_once plugin_dir_path( __FILE__ ) . 'class-alg-wc-po-updates.php';
 	}
 
 	/**
@@ -268,11 +271,10 @@ final class Alg_WC_PO {
 	/**
 	 * version_updated.
 	 *
-	 * @version 3.3.0
+	 * @version 3.6.1
 	 * @since   1.0.0
 	 */
 	function version_updated() {
-		require_once plugin_dir_path( __FILE__ ) . 'class-alg-wc-po-updates.php';
 		do_action( 'alg_wc_price_offerings_before_version_update', $this->version );
 		update_option( 'alg_wc_price_offerings_version', $this->version );
 		do_action( 'alg_wc_price_offerings_version_updated', $this->version );

@@ -270,7 +270,7 @@ class Alg_WC_PO_Frontend {
 	/**
 	 * enqueue_scripts.
 	 *
-	 * @version 3.5.0
+	 * @version 3.6.1
 	 * @since   1.0.0
 	 *
 	 * @see     https://www.w3schools.com/howto/howto_css_modals.asp
@@ -299,6 +299,14 @@ class Alg_WC_PO_Frontend {
 			array( 'jquery' ),
 			alg_wc_po()->version,
 			true
+		);
+
+		wp_localize_script(
+			'alg-wc-price-offerings',
+			'alg_wc_po_object',
+			array(
+				'choose_options' => alg_wc_po()->core->actions->get_missing_options_message(),
+			)
 		);
 
 		// reCAPTCHA
@@ -712,7 +720,7 @@ class Alg_WC_PO_Frontend {
 	/**
 	 * is_offer_price_excluded_for_product.
 	 *
-	 * @version 2.4.0
+	 * @version 3.6.1
 	 * @since   1.0.0
 	 *
 	 * @todo    (feature) add more conditions to exclude, e.g., grouped products
@@ -721,6 +729,11 @@ class Alg_WC_PO_Frontend {
 
 		if ( ! ( $product = wc_get_product( $product_id ) ) ) {
 			return false;
+		}
+
+		// The shop cannot sell these products itself, so an accepted offer could not be bought
+		if ( in_array( $product->get_type(), (array) apply_filters( 'alg_wc_po_excluded_product_types', array( 'external', 'grouped' ) ), true ) ) {
+			return true;
 		}
 
 		$exclude_options = get_option( 'alg_wc_price_offerings_exclude', array() );
@@ -782,7 +795,7 @@ class Alg_WC_PO_Frontend {
 	/**
 	 * get_data_array.
 	 *
-	 * @version 3.6.0
+	 * @version 3.6.1
 	 * @since   1.0.0
 	 *
 	 * @param   int        $product_id Product (or variation) of the button.
@@ -815,18 +828,36 @@ class Alg_WC_PO_Frontend {
 		$max_price        = ( ! $is_pp || '' === ( $pp = get_post_meta( $product_id, '_alg_wc_price_offerings_max_price',        true ) ) ? $form_options['price_max']        : $pp );
 		$default_price    = ( ! $is_pp || '' === ( $pp = get_post_meta( $product_id, '_alg_wc_price_offerings_default_price',    true ) ) ? $form_options['price_default']    : $pp );
 		$default_quantity = ( ! $is_pp || '' === ( $pp = get_post_meta( $product_id, '_alg_wc_price_offerings_default_quantity', true ) ) ? $form_options['quantity_default'] : $pp );
+		$product          = ( $product ? $product : wc_get_product( $product_id ) );
 
 		return apply_filters( 'alg_wc_po_data_array', array(
-			'price_step'       => $price_step,
-			'min_price'        => $price_min,
-			'max_price'        => $max_price,
-			'default_price'    => $default_price,
+			'price_step'       => $this->get_number( $price_step ),
+			'min_price'        => $this->get_number( $price_min ),
+			'max_price'        => $this->get_number( $max_price ),
+			'default_price'    => $this->get_number( $default_price ),
 			'default_quantity' => $default_quantity,
 			'price_label'      => str_replace( '%currency_symbol%', get_woocommerce_currency_symbol(), $form_options['price_label'] ),
 			'form_header'      => str_replace( '%product_title%', get_the_title( $product_id ), $form_options['header_template'] ),
 			'product_id'       => $product_id,
-		), $product_id, ( $product ? $product : wc_get_product( $product_id ) ) );
+			'options_url'      => ( $product && $product->is_type( 'variable' ) ? $product->get_permalink() : '' ),
+		), $product_id, $product );
 
+	}
+
+	/**
+	 * get_number.
+	 *
+	 * Prices of a product can be saved with a decimal comma, e.g., `12,50`.
+	 *
+	 * @version 3.6.1
+	 * @since   3.6.1
+	 */
+	function get_number( $value ) {
+		if ( ! is_string( $value ) || '' === $value || is_numeric( $value ) ) {
+			return $value;
+		}
+		$number = wc_format_decimal( $value );
+		return ( is_numeric( $number ) ? $number : $value );
 	}
 
 	/**
