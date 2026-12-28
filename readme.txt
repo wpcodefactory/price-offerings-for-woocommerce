@@ -2,7 +2,7 @@
 Contributors: wpcodefactory, anbinder, karzin, omardabbas, aegkr
 Tags: woocommerce, price, offers, price offers, negotiations
 Tested up to: 7.2
-Stable tag: 3.6.0
+Stable tag: 3.6.1
 License: GNU General Public License v3.0
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -214,6 +214,15 @@ Privacy: https://wpfactory.com/privacy-policy/#wpfactory-ai
 Once activated, access the plugin's settings by navigating to the “WPFactory” menu and look for the relevant tab.
 
 == Changelog ==
+
+= 3.6.1 - 28/12/2026 =
+* Fix - Variable products - Shoppers now choose the product options before they make an offer. Offers without options could not be bought.
+* Fix - External and grouped products no longer show the offer button, because their offers could not be bought.
+* Fix - (Pro) Per product - Limits saved with a decimal comma (for example 12,50) are now used.
+* Fix - Update from versions before 2.0.0 - Old offers are now moved to the new offers list, also in shops that updated earlier.
+* Fix - (Pro) Per variation - Offers for a variation with an "Any" option can now be bought.
+* Fix - (Pro) Per product - A saved 0 no longer disappears from the product settings.
+* Fix - (Pro) Automatic accept and reject - Prices with decimals (for example 19.99) can now be saved.
 
 = 3.6.0 - 26/12/2026 =
 * Fix - Cart - A product without a price could be ordered for 0 after its offer was cancelled. The offer now leaves the cart, with a notice.
